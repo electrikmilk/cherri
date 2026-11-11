@@ -624,16 +624,10 @@ func decompNumberValue(action *ShortcutAction) (nonLiteral bool) {
 	}
 
 	var number any
-	var convErr error
 	if stringValue, isString := value.(string); isString {
-		if strings.Contains(stringValue, ".") {
-			number, convErr = strconv.ParseFloat(stringValue, 64)
-		} else if strings.Contains(stringValue, ",") {
-			number, convErr = strconv.ParseFloat(strings.Replace(stringValue, ",", ".", 1), 64)
-		} else if stringValue != "" {
-			number, convErr = strconv.Atoi(stringValue)
+		if stringValue != "" {
+			number = parseNumberString(stringValue)
 		}
-		handle(convErr)
 	} else {
 		switch v := value.(type) {
 		case uint64:
@@ -647,6 +641,22 @@ func decompNumberValue(action *ShortcutAction) (nonLiteral bool) {
 	checkConstantLiteral(action)
 
 	return
+}
+
+// Whole numbers stay ints so values beyond float64's exact range keep their precision.
+func parseNumberString(numberString string) any {
+	var normalized = strings.Replace(numberString, ",", ".", 1)
+	if strings.Contains(normalized, ".") {
+		var decimal, convErr = strconv.ParseFloat(normalized, 64)
+		handle(convErr)
+
+		return decimal
+	}
+
+	var integer, convErr = strconv.Atoi(normalized)
+	handle(convErr)
+
+	return integer
 }
 
 func decompBasicExpression(action *ShortcutAction) {
@@ -917,9 +927,7 @@ func decompCondition(condition map[string]interface{}, action *ShortcutAction) {
 
 	if condition["WFNumberValue"] != nil && condition["WFNumberValue"] != "" {
 		if stringValue, isString := condition["WFNumberValue"].(string); isString {
-			var numberValue, convErr = strconv.Atoi(stringValue)
-			handle(convErr)
-			code.WriteString(decompValue(numberValue))
+			code.WriteString(decompValue(parseNumberString(stringValue)))
 		} else {
 			code.WriteString(decompValue(condition["WFNumberValue"]))
 		}
@@ -1065,6 +1073,13 @@ func decompValue(value any) string {
 		return decompValueObject(typed)
 	case string:
 		return fmt.Sprintf("\"%s\"", escapeString(typed))
+	case float64:
+		var decimal = strconv.FormatFloat(typed, 'f', -1, 64)
+		// Cherri requires a decimal point to distinguish floats from integers.
+		if !strings.Contains(decimal, ".") {
+			decimal += ".0"
+		}
+		return decimal
 	default:
 		return fmt.Sprintf("%v", value)
 	}
