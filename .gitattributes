@@ -1,0 +1,3 @@
+*.cherri text eol=lf
+*.plist text eol=lf
+*.tsv text eol=lf
