@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -410,5 +411,51 @@ func TestConditionalNeedsVariable(t *testing.T) {
 
 	if !strings.Contains(output, "Error: 'true' is of type bool, not a variable (1:") {
 		t.Fatalf("missing error line in output:\n%s", output)
+	}
+}
+
+func TestCRLFSourceAndIncludeCompile(t *testing.T) {
+	var directory = t.TempDir()
+	var copyAsCRLF = func(name string) {
+		var source, readErr = os.ReadFile(filepath.Join("tests", name))
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		var crlfSource = strings.ReplaceAll(normalizeLineEndings(string(source)), "\n", "\r\n")
+		var destination = filepath.Join(directory, name)
+		if mkdirErr := os.MkdirAll(filepath.Dir(destination), 0700); mkdirErr != nil {
+			t.Fatal(mkdirErr)
+		}
+		if writeErr := os.WriteFile(destination, []byte(crlfSource), 0600); writeErr != nil {
+			t.Fatal(writeErr)
+		}
+	}
+
+	for _, name := range []string{"includes.cherri", "include.cherri", "definitions.cherri"} {
+		copyAsCRLF(name)
+	}
+	var walkErr = filepath.WalkDir(filepath.Join("tests", "include-tree"), func(path string, entry os.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		var name, relErr = filepath.Rel("tests", path)
+		if relErr != nil {
+			return relErr
+		}
+		copyAsCRLF(name)
+		return nil
+	})
+	if walkErr != nil {
+		t.Fatal(walkErr)
+	}
+
+	var output = compileInSubprocess(t, filepath.Join(directory, "includes.cherri"))
+
+	var compiled, globErr = filepath.Glob(filepath.Join(directory, "*"+unsignedEnd))
+	if globErr != nil {
+		t.Fatal(globErr)
+	}
+	if len(compiled) != 1 {
+		t.Fatalf("expected one compiled Shortcut, got output:\n%s", output)
 	}
 }
