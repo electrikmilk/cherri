@@ -152,7 +152,12 @@ func parseInclude() (includedPath string, includeSource string) {
 	handle(includeReadErr)
 	included = append(included, resolvedPath)
 
-	return resolvedPath, string(includeFileBytes)
+	includeSource = string(includeFileBytes)
+	if !standardLibrary {
+		includeSource = normalizeLineEndings(includeSource)
+	}
+
+	return resolvedPath, includeSource
 }
 
 // replaceIncludeLine splices chars instead of calling resetParse, which would rebuild the whole source for every include.
