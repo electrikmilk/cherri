@@ -974,7 +974,9 @@ func collectMultilineComment(comment *strings.Builder) {
 		comment.WriteRune(char)
 		advance()
 	}
-	advanceTimes(3)
+
+	// The pre-parse loops advance once more after a collector, so going past the closing `*/` would skip a character.
+	advanceTimes(2)
 }
 
 func collectVariable(constant bool) {
