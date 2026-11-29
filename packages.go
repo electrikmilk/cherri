@@ -22,7 +22,9 @@ Package management through remote Git repositories
 
 var currentPkg *cherriPackage
 var visitedPackages []string
-var pkgSignatureRegex = regexp.MustCompile(`^(https://(.*?)/)?@?([A-Za-z0-9_.-]+)/(?:cherri-)?([A-Za-z0-9_.-]+)$`)
+
+// A user or name made only of dots, like .., would make the package path leave the packages directory.
+var pkgSignatureRegex = regexp.MustCompile(`^(https://(.*?)/)?@?([\w.-]*[\w-][\w.-]*)/(?:cherri-)?([\w.-]*[\w-][\w.-]*)$`)
 
 type cherriPackage struct {
 	Name     string
@@ -249,6 +251,12 @@ func loadPackage(path string) (pkg *cherriPackage, found bool) {
 	var info cherriPackage
 	var _, plistErr = plist.Unmarshal(pkgPlist, &info)
 	handle(plistErr)
+
+	for _, dependency := range info.Packages {
+		if !pkgSignatureRegex.MatchString(dependency.signature()) {
+			exit(fmt.Sprintf("Invalid package %s listed in %s. A package user and name may only contain letters, numbers, _, . and - and cannot be only dots.", dependency.signature(), path))
+		}
+	}
 
 	return &info, true
 }
