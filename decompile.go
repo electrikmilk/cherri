@@ -1308,7 +1308,7 @@ func makeActionCallCode(action *ShortcutAction) string {
 
 	actionCallCode.WriteString(fmt.Sprintf("%s(", matchedIdentifier))
 
-	if matchedAction.makeParams != nil || matchedAction.decomp != nil {
+	if matchedAction.decomp != nil {
 		decompActionCustom(&actionCallCode, &matchedAction, action)
 	} else {
 		var matchedParamsSize = len(matchedAction.parameters)
