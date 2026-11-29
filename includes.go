@@ -119,11 +119,17 @@ func parseInclude() (includedPath string, includeSource string) {
 	var includePath = collectIncludePath()
 
 	var includerDirectory = lineOrigins[lineIdx].directory()
+	var packageDirectory, packageSignature, inPackage = packageDirectoryOf(includerDirectory)
 
-	var standardLibrary = startsWith("actions/", includePath) || includePath == "stdfunc"
+	// A package has no standard library of its own, so inside one an actions path is an ordinary path.
+	var standardLibrary = !inPackage && (startsWith("actions/", includePath) || includePath == "stdfunc")
 	var resolvedPath = includePath
 	if !standardLibrary {
 		resolvedPath = resolveIncludePath(includePath, includerDirectory)
+	}
+
+	if inPackage && !isInsideDirectory(resolvedPath, packageDirectory) {
+		parserError(fmt.Sprintf("Include '%s' resolves to '%s', outside package '%s'. Packages are isolated and cannot include files outside their own directory.", includePath, resolvedPath, packageSignature))
 	}
 
 	if slices.Contains(included, resolvedPath) || (filePath != "" && resolvedPath == filepath.Clean(filePath)) {
@@ -159,6 +165,35 @@ func replaceIncludeLine(line int, lineStart int, lineEnd int, includedPath strin
 	lines = slices.Replace(lines, line, line+1, includeLines...)
 	lineOrigins = slices.Replace(lineOrigins, line, line+1, originsFor(includedPath, len(includeLines))...)
 	chars = slices.Replace(chars, lineStart, lineEnd, []rune(includeSource)...)
+}
+
+func packageDirectoryOf(directory string) (packageDirectory string, packageSignature string, inPackage bool) {
+	var packagesDirectory = filepath.Join(relativePath, "packages")
+	var pathInPackages, relErr = filepath.Rel(packagesDirectory, filepath.Clean(directory))
+	if relErr != nil {
+		return
+	}
+
+	var pathParts = strings.Split(pathInPackages, string(filepath.Separator))
+	if len(pathParts) < 2 || !strings.HasPrefix(pathParts[0], "@") {
+		return
+	}
+
+	packageSignature = pathParts[0] + "/" + pathParts[1]
+	packageDirectory = filepath.Join(packagesDirectory, pathParts[0], pathParts[1])
+	inPackage = true
+
+	return
+}
+
+// isInsideDirectory compares by path elements so a sibling that shares a name prefix is outside.
+func isInsideDirectory(path string, directory string) bool {
+	var pathInDirectory, relErr = filepath.Rel(directory, path)
+	if relErr != nil {
+		return false
+	}
+
+	return pathInDirectory != ".." && !strings.HasPrefix(pathInDirectory, ".."+string(filepath.Separator))
 }
 
 func resolveIncludePath(includePath string, includerDirectory string) string {
