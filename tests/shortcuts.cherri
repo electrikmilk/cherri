@@ -8,6 +8,7 @@ openShortcut("shortcuts")
 
 run("shortcuts", @intVar)
 run('shortcuts', @intVar)
+run(ShortcutInput, @intVar)
 
 runSelf(nil)
 
