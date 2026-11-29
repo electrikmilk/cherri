@@ -208,7 +208,7 @@ action 'getitemfromlist' getListItems(variable list: 'WFInput', number start: 'W
 action internal list(text ...listItem): array
 
 // [Doc]: [Shortcuts] Run Shortcut: Run Shortcut with name `shortcutName`, providing it with `input`.
-action 'runworkflow' run(text shortcutName: 'WFWorkflowName', variable input: 'WFInput')
+action internal 'runworkflow' run(text shortcutName: 'WFWorkflowName', variable input: 'WFInput')
 
 // [Doc]: [Shortcuts] Run Self: Run the current Shortcut with optional output.
 action internal 'runworkflow' runSelf(variable output: 'WFInput')

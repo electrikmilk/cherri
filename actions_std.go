@@ -540,6 +540,37 @@ var actions = map[string]*actionDefinition{
 			return
 		},
 	},
+	"run": {
+		// Shortcuts binds the shortcut to run from WFWorkflow, without it the action stops the shortcut.
+		appendParamsFunc: func(args []actionArgument) map[string]any {
+			if len(args) == 0 {
+				return nil
+			}
+
+			var shortcutName = args[0]
+			switch shortcutName.valueType {
+			case Variable:
+				return map[string]any{
+					"WFWorkflow": variableValue(shortcutName.value.(varValue)),
+				}
+			case String:
+				// Shortcuts stores only a name or a single variable here, not text with variables in it.
+				if strings.ContainsAny(shortcutName.value.(string), "{}") {
+					return nil
+				}
+				fallthrough
+			case RawString:
+				return map[string]any{
+					"WFWorkflow": map[string]any{
+						"isSelf":       false,
+						"workflowName": shortcutName.value,
+					},
+				}
+			}
+
+			return nil
+		},
+	},
 	"list": {
 		makeParams: func(args []actionArgument) map[string]any {
 			var listItems []map[string]any
