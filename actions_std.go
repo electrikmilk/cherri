@@ -526,10 +526,10 @@ var actions = map[string]*actionDefinition{
 			}
 
 			return map[string]any{
-				"WFWorkflow": map[string]any{
-					"workflowIdentifier": uuid.New().String(),
-					"isSelf":             true,
-					"workflowName":       workflowName,
+				"WFWorkflow": WFWorkflowValue{
+					WorkflowIdentifier: uuid.New().String(),
+					IsSelf:             true,
+					WorkflowName:       workflowName,
 				},
 			}
 		},
@@ -561,9 +561,8 @@ var actions = map[string]*actionDefinition{
 				fallthrough
 			case RawString:
 				return map[string]any{
-					"WFWorkflow": map[string]any{
-						"isSelf":       false,
-						"workflowName": shortcutName.value,
+					"WFWorkflow": WFWorkflowValue{
+						WorkflowName: shortcutName.value.(string),
 					},
 				}
 			}

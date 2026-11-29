@@ -90,6 +90,12 @@ type WFMeasurementUnit struct {
 	Value          SizeValue `plist:",omitempty"`
 }
 
+type WFWorkflowValue struct {
+	WorkflowIdentifier string `plist:"workflowIdentifier,omitempty"`
+	IsSelf             bool   `plist:"isSelf"`
+	WorkflowName       string `plist:"workflowName"`
+}
+
 type WFTextTokenAttachment struct {
 	Value               Value  `plist:",omitempty"`
 	WFSerializationType string `plist:",omitempty"`
