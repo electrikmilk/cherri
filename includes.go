@@ -7,7 +7,7 @@ package main
 import (
 	"fmt"
 	"os"
-	"regexp"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -45,6 +45,15 @@ func (origin lineOrigin) source() string {
 	return origin.file
 }
 
+// directory is the main file's directory for generated lines too, so the package includes they hold resolve from the project.
+func (origin lineOrigin) directory() string {
+	if origin.file == "" {
+		return relativePath
+	}
+
+	return filepath.Dir(origin.file)
+}
+
 var included []string
 
 func handleIncludes() {
@@ -59,12 +68,8 @@ func handleIncludes() {
 	}
 }
 
-var includedFile bool
-
-// parseIncludes() searches for include statements within the file and
-// injects the contents of the file at the specified path.
+// parseIncludes continues from the first line of each included file, so the includes it has are found next.
 func parseIncludes() {
-	includedFile = false
 	for char != -1 {
 		switch {
 		case char == '"':
@@ -73,19 +78,19 @@ func parseIncludes() {
 		case commentAhead():
 			collectComment()
 		case tokenAhead(Include):
+			var includeLineIdx = lineIdx
+			var includeLineStart = idx - lineCharIdx
 			advance()
-			parseInclude()
-			resetParse()
-			includedFile = true
+			var includedPath, includeSource = parseInclude()
+			advanceUntil('\n')
+			replaceIncludeLine(includeLineIdx, includeLineStart, idx, includedPath, includeSource)
+			seekLine(includeLineIdx, includeLineStart)
+			continue
 		}
 		advance()
 	}
 
 	resetParse()
-
-	if includedFile {
-		parseIncludes()
-	}
 }
 
 func collectIncludePath() string {
@@ -102,7 +107,7 @@ func collectIncludePath() string {
 	return collection.String()
 }
 
-func parseInclude() {
+func parseInclude() (includedPath string, includeSource string) {
 	if char == '"' {
 		parserError("Use raw string (') for include file paths")
 	}
@@ -113,50 +118,55 @@ func parseInclude() {
 
 	var includePath = collectIncludePath()
 
-	handlePackageIncludePath(&includePath)
+	var includerDirectory = lineOrigins[lineIdx].directory()
 
-	if slices.Contains(included, includePath) {
-		parserError(fmt.Sprintf("Path '%s' has already been included.", includePath))
+	var standardLibrary = startsWith("actions/", includePath) || includePath == "stdfunc"
+	var resolvedPath = includePath
+	if !standardLibrary {
+		resolvedPath = resolveIncludePath(includePath, includerDirectory)
+	}
+
+	if slices.Contains(included, resolvedPath) || (filePath != "" && resolvedPath == filepath.Clean(filePath)) {
+		parserError(fmt.Sprintf("Path '%s' has already been included.", resolvedPath))
 	}
 
 	var includeFileBytes []byte
 	var includeReadErr error
-	if startsWith("actions", includePath) && strings.Contains(includePath, "/") {
+	if standardLibrary && includePath == "stdfunc" {
+		includeFileBytes, includeReadErr = stdFuncs.ReadFile("stdfunc.cherri")
+	} else if standardLibrary {
 		var actionCat = end(strings.Split(includePath, "/"))
 		includeFileBytes, includeReadErr = stdActions.ReadFile(fmt.Sprintf("actions/%s.cherri", actionCat))
 		if includeReadErr != nil {
 			parserError(fmt.Sprintf("Undefined actions include '%s'.", actionCat))
 		}
-	} else if includePath == "stdfunc" {
-		includeFileBytes, includeReadErr = stdFuncs.ReadFile("stdfunc.cherri")
 	} else {
-		if !strings.Contains(includePath, "..") {
-			includePath = relativePath + includePath
+		if _, statErr := os.Stat(resolvedPath); os.IsNotExist(statErr) {
+			parserError(fmt.Sprintf("File '%s' does not exist!", resolvedPath))
 		}
-		checkFile(includePath)
-		includeFileBytes, includeReadErr = os.ReadFile(includePath)
+		checkFile(resolvedPath)
+		includeFileBytes, includeReadErr = os.ReadFile(resolvedPath)
 	}
 	handle(includeReadErr)
+	included = append(included, resolvedPath)
 
-	var includeContents = string(includeFileBytes)
-	var includeLines = strings.Split(includeContents, "\n")
-	var includeLinesCount = len(includeLines)
-
-	lines = slices.Replace(lines, lineIdx, lineIdx+1, includeLines...)
-	lineOrigins = slices.Replace(lineOrigins, lineIdx, lineIdx+1, originsFor(includePath, includeLinesCount)...)
-	included = append(included, includePath)
+	return resolvedPath, string(includeFileBytes)
 }
 
-var packageIncludeRegex = regexp.MustCompile("packages/@(.*?)/(.*?)/")
+// replaceIncludeLine splices chars instead of calling resetParse, which would rebuild the whole source for every include.
+func replaceIncludeLine(line int, lineStart int, lineEnd int, includedPath string, includeSource string) {
+	var includeLines = strings.Split(includeSource, "\n")
+	lines = slices.Replace(lines, line, line+1, includeLines...)
+	lineOrigins = slices.Replace(lineOrigins, line, line+1, originsFor(includedPath, len(includeLines))...)
+	chars = slices.Replace(chars, lineStart, lineEnd, []rune(includeSource)...)
+}
 
-// handlePackageIncludePath resolves internal package includes.
-func handlePackageIncludePath(includePath *string) {
-	var matches = packageIncludeRegex.FindStringSubmatch(lineOrigins[lineIdx].file)
-	if matches == nil {
-		return
+func resolveIncludePath(includePath string, includerDirectory string) string {
+	if filepath.IsAbs(includePath) {
+		return filepath.Clean(includePath)
 	}
 
-	*includePath = fmt.Sprintf("packages/@%s/%s/%s", matches[1], matches[2], *includePath)
+	return filepath.Clean(filepath.Join(includerDirectory, includePath))
 }
 
 // delinquentFile determines what file and line the current cursor came from.

@@ -74,9 +74,9 @@ func prependGeneratedLines(generated ...string) {
 }
 
 // errorPosition holds the state parserError reads to locate the cursor in the source.
-// lineOrigins is cloned because parseInclude splices it in place.
+// chars and lineOrigins are cloned because replaceIncludeLine splices them in place.
 type errorPosition struct {
-	contents    string
+	chars       []rune
 	lineIdx     int
 	lineCharIdx int
 	lineOrigins []lineOrigin
@@ -84,7 +84,7 @@ type errorPosition struct {
 
 func saveErrorPosition() errorPosition {
 	return errorPosition{
-		contents:    contents,
+		chars:       slices.Clone(chars),
 		lineIdx:     lineIdx,
 		lineCharIdx: lineCharIdx,
 		lineOrigins: slices.Clone(lineOrigins),
@@ -92,7 +92,7 @@ func saveErrorPosition() errorPosition {
 }
 
 func (position errorPosition) restore() {
-	contents = position.contents
+	chars = position.chars
 	lineIdx = position.lineIdx
 	lineCharIdx = position.lineCharIdx
 	lineOrigins = position.lineOrigins
@@ -2205,6 +2205,14 @@ func getChar(atIndex int) rune {
 	return -1
 }
 
+// seekLine moves the cursor to the first character of line, which is chars[lineStart].
+func seekLine(line int, lineStart int) {
+	lineIdx = line
+	lineCharIdx = 0
+	idx = lineStart
+	char = getChar(idx)
+}
+
 func firstChar() {
 	// advance reads the previous char to count lines, so a newline left over from an earlier scan would start this one on line 1.
 	char = 0
@@ -2377,7 +2385,8 @@ func makeValueList(title string, list []string, value string) string {
 }
 
 func parserError(message string) {
-	lines = strings.Split(contents, "\n")
+	// chars is what was scanned, while contents is only rebuilt after the include pass.
+	lines = strings.Split(string(chars), "\n")
 	var errorFilename, errorLine, errorCol = delinquentFile()
 
 	if args.Using("no-ansi") {
