@@ -387,25 +387,39 @@ func installPackages(packages []cherriPackage, tidy bool) {
 	}
 }
 
-// includePackages adds lines to include all the packages for the current directory.
-// Sorts packages in deterministic order. Only includes files in info.plist.
 func includePackages() {
 	if len(currentPkg.Packages) == 0 {
 		return
 	}
 
-	var sortedPackages = make([]cherriPackage, len(currentPkg.Packages))
-	copy(sortedPackages, currentPkg.Packages)
+	var visited []string
+	var packageIncludes []string
+	addPackageIncludes(currentPkg.Packages, &visited, &packageIncludes)
+	prependGeneratedLines(packageIncludes...)
+
+	resetParse()
+}
+
+// addPackageIncludes puts each package after its dependencies, so an enum or app a dependency declares is defined
+// before the package that uses it.
+func addPackageIncludes(packages []cherriPackage, visited *[]string, packageIncludes *[]string) {
+	var sortedPackages = slices.Clone(packages)
 	slices.SortFunc(sortedPackages, func(a, b cherriPackage) int {
-		return strings.Compare(a.signature(), b.signature())
+		return strings.Compare(b.signature(), a.signature())
 	})
 
 	for _, pkg := range sortedPackages {
-		var packageInclude = fmt.Sprintf("#include './packages/%s/main.cherri'\n", pkg.signature())
-		prependGeneratedLines(packageInclude)
-	}
+		// Marked before visiting its dependencies so a dependency cycle ends.
+		if slices.Contains(*visited, pkg.signature()) {
+			continue
+		}
+		*visited = append(*visited, pkg.signature())
 
-	resetParse()
+		if installedPkg, found := loadPackage(fmt.Sprintf("%s/info.plist", pkg.path())); found {
+			addPackageIncludes(installedPkg.Packages, visited, packageIncludes)
+		}
+		*packageIncludes = append(*packageIncludes, fmt.Sprintf("#include './packages/%s/main.cherri'\n", pkg.signature()))
+	}
 }
 
 // removePackage uninstalls a package from the current directory.
