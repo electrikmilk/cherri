@@ -1492,11 +1492,12 @@ func matchAction(action *ShortcutAction) (name string, definition actionDefiniti
 			if name != "run" && name != "runSelf" {
 				return
 			}
-			var workflow = action.WFWorkflowActionParameters["WFWorkflow"].(map[string]interface{})
-			if _, isSelf := workflow["isSelf"]; !isSelf {
+			var workflow, _ = action.WFWorkflowActionParameters["WFWorkflow"].(map[string]interface{})
+			var isSelf, hasIsSelf = workflow["isSelf"].(bool)
+			if !hasIsSelf {
 				return
 			}
-			if workflow["isSelf"].(bool) || action.WFWorkflowActionParameters["WFWorkflowName"] == basename {
+			if isSelf || action.WFWorkflowActionParameters["WFWorkflowName"] == basename {
 				name = "runSelf"
 				definition = *actions["runSelf"]
 			} else {
