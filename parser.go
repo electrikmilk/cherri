@@ -437,6 +437,11 @@ func operandValue(valueType tokenType, value any) string {
 	if valueType == Variable {
 		return fmt.Sprintf("{%s}", makeVariableReferenceString(value.(varValue)))
 	}
+	// %v writes a large float in exponent form, which is not a Cherri number, so the decompiled expression
+	// would not compile.
+	if float, isFloat := value.(float64); isFloat {
+		return strconv.FormatFloat(float, 'f', -1, 64)
+	}
 
 	return fmt.Sprintf("%v", value)
 }
