@@ -131,4 +131,20 @@ if @withBonusStr != "3" {
     mustOutput("❌ FAIL: add if output constant - got {@withBonusStr}, expected '3'", "❌ FAIL: add if output constant - got {@withBonusStr}, expected '3'")
 }
 
+@total = 1
+@total += if @x > 3 {
+    number(@two)
+} else {
+    number(@three)
+}
+@total *= if @x > 100 {
+    number(@two)
+} else {
+    number(@three)
+}
+@totalStr = "{@total}"
+if @totalStr != "9" {
+    mustOutput("❌ FAIL: modify variable with if output - got {@totalStr}, expected '9'", "❌ FAIL: modify variable with if output - got {@totalStr}, expected '9'")
+}
+
 show("✅ All tests passed")
