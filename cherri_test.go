@@ -196,7 +196,6 @@ var roundTripGaps = map[string]string{
 	"prompt":              "Invalid value of bool for text argument 'inputType'",
 	"settings":            "Invalid value 'Time' for argument 'focusMode'",
 	"split-screen":        "Invalid value 'com.apple.Maps' for argument 'ratio'",
-	"menus":               "an empty variable that is appended to is decompiled as nil, so += appends text",
 	"numbers":             "Undefined reference 'Expression4'",
 	"date-comparisons":    "Invalid conditional 1000",
 	"control-flow-output": "Missing required 1st argument 'input'",
@@ -208,7 +207,6 @@ var roundTripGaps = map[string]string{
 	"arrays":              "Undefined reference 'lastItemReference'",
 	"dictionary":          "Illegal character 'k'",
 	"qty-color":           "Expected item key",
-	"variables":           "the actions differ",
 }
 
 // roundTripNothingIdentifier is left out of the compared actions, as the compiler adds a Nothing action after
