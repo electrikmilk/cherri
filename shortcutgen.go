@@ -325,16 +325,25 @@ func variableValueModifier(token *token, reference *WFActionReference) {
 			"WFMathOperation": operation,
 		}, reference))
 	case String, RawString:
-		var varInput = token.value.(string)
-		wrapVariableReference(&varInput)
-
 		addStdAction("gettext", attachReferenceToParams(map[string]any{
 			"WFTextActionText": paramValue(actionArgument{
 				valueType: String,
-				value:     fmt.Sprintf("{%s}%s", token.ident, varInput),
+				value:     fmt.Sprintf("{%s}%s", token.ident, appendedText(token.value)),
 			}, token.valueType),
 		}, reference))
 	}
+}
+
+// appendedText is the text that += adds to a text variable.
+func appendedText(value any) string {
+	if reference, isReference := value.(varValue); isReference {
+		return fmt.Sprintf("{%s}", makeVariableReferenceString(reference))
+	}
+
+	var text = value.(string)
+	wrapVariableReference(&text)
+
+	return text
 }
 
 func attachReferenceToParams(params map[string]any, reference *WFActionReference) map[string]any {

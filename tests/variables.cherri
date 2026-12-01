@@ -57,4 +57,14 @@ if @asText != "7" {
     mustOutput("❌ FAIL: number to string — got {@asText}, expected '7'", "❌ FAIL: number to string — got {@asText}, expected '7'")
 }
 
+@greeting = "Hello"
+@greeting += ","
+@name = " World"
+@greeting += @name
+const punctuation = text("!")
+@greeting += punctuation
+if @greeting != "Hello, World!" {
+    mustOutput("❌ FAIL: text += - got {@greeting}, expected 'Hello, World!'", "❌ FAIL: text += - got {@greeting}, expected 'Hello, World!'")
+}
+
 show("✅ All tests passed")
