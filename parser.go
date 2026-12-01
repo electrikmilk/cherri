@@ -879,6 +879,7 @@ func collectRawStringList(valueName string, collected func(value string)) (list 
 		skipWhitespace()
 		if char == ',' {
 			advance()
+			trailingCommaAhead('}')
 		}
 	}
 }

@@ -11,3 +11,14 @@ action 'com.apple.facetime.facetime' callOnFaceTime(
 )
 
 callOnFaceTime(Ask, "Audio")
+
+enum shareTarget {
+    'Messages',
+    'Mail',
+}
+
+function describeTarget(shareTarget target) {
+    show("{@target}")
+}
+
+describeTarget("Mail")
