@@ -62,6 +62,7 @@ func decompile(b []byte) {
 	defineName()
 	decompileIcon()
 	mapImportQuestions()
+	mapLoopVariables()
 
 	decompileActions()
 	warnUnboundQuestions()
@@ -824,7 +825,7 @@ func decompRepeat(action *ShortcutAction) {
 	case startStatement:
 		beginStatement(Repeat, action)
 
-		code.WriteString("_ for ")
+		code.WriteString(loopIdentifier(loopIndexIdentifiers, actionIndex) + " for ")
 
 		code.WriteString(decompValue(action.WFWorkflowActionParameters["WFRepeatCount"]))
 
@@ -842,7 +843,11 @@ func decompFor(action *ShortcutAction) {
 	case startStatement:
 		beginStatement(RepeatWithEach, action)
 
-		code.WriteString("_ in ")
+		var identifiers = loopIdentifier(loopItemIdentifiers, actionIndex)
+		if indexIdentifier, found := loopIndexIdentifiers[actionIndex]; found {
+			identifiers += ", " + indexIdentifier
+		}
+		code.WriteString(identifiers + " in ")
 
 		code.WriteString(decompValue(action.WFWorkflowActionParameters["WFInput"]))
 
@@ -852,6 +857,143 @@ func decompFor(action *ShortcutAction) {
 		tabLevel--
 		newCodeLine("}\n")
 	}
+}
+
+// loopVariableName matches the names Shortcuts gives the variables of loops, which a loop nested in another numbers,
+// as in "Repeat Index 2". A repeat and a for both make a Repeat Index, but only a for makes a Repeat Item.
+var loopVariableName = regexp.MustCompile(`^Repeat (Index|Item)( [0-9]+)?$`)
+
+// loopNames maps the name Shortcuts gives a loop's variable to the identifier the loops declare for it.
+var loopNames map[string]string
+
+// loopItemIdentifiers and loopIndexIdentifiers hold the identifiers each loop declares, by the index of its action.
+var loopItemIdentifiers map[int]string
+var loopIndexIdentifiers map[int]string
+
+// openLoop is a loop that has started, with how deeply it is nested.
+type openLoop struct {
+	actionIndex int
+	depth       int
+}
+
+// mapLoopVariables gives the variables of the loops an identifier when the loop references them, found by how deeply
+// the loop is nested in loops of either kind, as Shortcuts numbers them. The identifiers are index, index2, ... and
+// item, item2, ...
+func mapLoopVariables() {
+	loopNames = make(map[string]string)
+	loopItemIdentifiers = make(map[int]string)
+	loopIndexIdentifiers = make(map[int]string)
+
+	var openLoops = make(map[string]openLoop)
+	var depth int
+	for index, action := range shortcut.WFWorkflowActions {
+		var isFor = action.WFWorkflowActionIdentifier == "is.workflow.actions.repeat.each"
+		if !isFor && action.WFWorkflowActionIdentifier != "is.workflow.actions.repeat.count" {
+			continue
+		}
+
+		var group, _ = action.WFWorkflowActionParameters["GroupingIdentifier"].(string)
+		switch action.WFWorkflowActionParameters["WFControlFlowMode"] {
+		case startStatement:
+			depth++
+			openLoops[group] = openLoop{actionIndex: index, depth: depth}
+		case endStatement:
+			var loop = openLoops[group]
+			var referenced = make(map[string]bool)
+			for _, bodyAction := range shortcut.WFWorkflowActions[loop.actionIndex+1 : index] {
+				collectLoopReferences(bodyAction.WFWorkflowActionParameters, referenced)
+			}
+
+			if name, found := declareLoopName("Index", loop.depth, referenced); found {
+				loopIndexIdentifiers[loop.actionIndex] = name
+			}
+			if isFor {
+				if name, found := declareLoopName("Item", loop.depth, referenced); found {
+					loopItemIdentifiers[loop.actionIndex] = name
+				}
+			}
+			depth--
+		}
+	}
+}
+
+func collectLoopReferences(value any, referenced map[string]bool) {
+	switch typed := value.(type) {
+	case map[string]interface{}:
+		if name, isName := typed["VariableName"].(string); isName && loopVariableName.MatchString(name) {
+			referenced[name] = true
+		}
+		for _, nested := range typed {
+			collectLoopReferences(nested, referenced)
+		}
+	case []interface{}:
+		for _, nested := range typed {
+			collectLoopReferences(nested, referenced)
+		}
+	}
+}
+
+// declareLoopName returns the identifier for the variable a loop makes, if the Shortcut references it. The identifier
+// is not one a variable or output of the Shortcut already has.
+func declareLoopName(kind string, depth int, referenced map[string]bool) (identifier string, found bool) {
+	var name = "Repeat " + kind
+	identifier = strings.ToLower(kind)
+	if depth > 1 {
+		name = fmt.Sprintf("%s %d", name, depth)
+		identifier = fmt.Sprintf("%s%d", identifier, depth)
+	}
+	if !referenced[name] {
+		return "", false
+	}
+	if declared, isDeclared := loopNames[name]; isDeclared {
+		return declared, true
+	}
+
+	for identifierTaken(identifier) {
+		identifier += "_"
+	}
+	loopNames[name] = identifier
+
+	return identifier, true
+}
+
+func identifierTaken(identifier string) bool {
+	if _, isVariable := variables[identifier]; isVariable {
+		return true
+	}
+	if _, isQuestion := questions[identifier]; isQuestion {
+		return true
+	}
+
+	return slices.Contains(slices.Collect(maps.Values(uuids)), identifier)
+}
+
+// variableReference returns how a reference to the variable called name is written.
+func variableReference(name string) string {
+	if identifier, isLoopVariable := loopNames[name]; isLoopVariable {
+		return identifier
+	}
+	if global, isLoopGlobal := loopGlobals[name]; isLoopGlobal {
+		return global
+	}
+	sanitizeIdentifier(&name)
+
+	return "@" + name
+}
+
+// loopIdentifier returns the identifier the loop at loopIndex declares in identifiers, or _ if it declares none.
+func loopIdentifier(identifiers map[int]string, loopIndex int) string {
+	if name, found := identifiers[loopIndex]; found {
+		return name
+	}
+
+	return "_"
+}
+
+// loopGlobals are the globals that reference the variables Shortcuts gives the outermost loop.
+var loopGlobals = map[string]string{
+	"Repeat Index": "RepeatIndex",
+	"Repeat Item":  "RepeatItem",
 }
 
 func decompConditional(action *ShortcutAction) {
@@ -1120,10 +1262,7 @@ func decompValueObject(value map[string]interface{}) string {
 	switch value["Type"] {
 	case "Variable":
 		if _, found := value["VariableName"]; found {
-			var variableName = value["VariableName"].(string)
-			sanitizeIdentifier(&variableName)
-
-			return fmt.Sprintf("@%s", variableName)
+			return variableReference(value["VariableName"].(string))
 		}
 
 		var variableValue = value["Variable"].(map[string]interface{})
@@ -1215,7 +1354,7 @@ func decompAttachmentString(attachmentString *string, attachments map[string]int
 				}
 			}
 		} else {
-			variableName = fmt.Sprintf("@%s", variableName)
+			variableName = variableReference(attachment.VariableName)
 		}
 
 		if len(attachment.Aggrandizements) != 0 {

@@ -73,6 +73,20 @@ repeat _ for 3 {
 
 for _ in @list {
 }
+
+repeat index for 2 {
+	repeat index2 for 3 {
+		show("i={index2}")
+		show("i={index}")
+	}
+}
+
+for _ in @list {
+	for item2, index2 in @list {
+		show("i={item2}")
+		show("i={index2}")
+	}
+}
 @val = @dict['key2']
 const settings = dictionary(EnterTheSettings)
 const negativeDecimal = -0.5
