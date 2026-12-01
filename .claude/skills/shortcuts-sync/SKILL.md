@@ -1,6 +1,6 @@
 ---
 name: shortcuts-sync
-description: Use when developing, debugging or verifying Cherri actions or automation triggers. Finds standard Shortcuts and Apple app actions and automation triggers Cherri is missing or has lost, new ones after an OS release, and gets the plist Shortcuts itself stores for an installed shortcut's actions or automations so it can be compared with what Cherri compiles.
+description: Use when developing, debugging or verifying Cherri actions or automation triggers. Finds standard Shortcuts and Apple app actions and automation triggers Cherri is missing or has lost, new ones after an OS release, world clock cities that were added, removed or renamed, and gets the plist Shortcuts itself stores for an installed shortcut's actions or automations so it can be compared with what Cherri compiles.
 ---
 
 # Shortcuts sync
@@ -13,6 +13,7 @@ Tools that keep Cherri's action and automation trigger definitions matched to wh
 | Which parameters and enum values differ for actions both define | `scripts/actions-sync-params.sh` |
 | What plist does Shortcuts produce for this action | `scripts/shortcut-plist.sh` |
 | Which properties a content item type has, for validating key reads on coerced references | `scripts/content-item-properties.sh` |
+| Which world clock cities were added, removed or renamed | `scripts/world-clock-cities-sync.sh` |
 | Which automation trigger families exist in Shortcuts but not Cherri, or the reverse | `scripts/triggers-sync.sh` |
 | Which variants, parameters and enum values a trigger family has | `scripts/trigger-params.sh` |
 | What automation data Shortcuts stored for an installed shortcut | `scripts/trigger-plist.sh` |
@@ -141,6 +142,29 @@ bash .claude/skills/shortcuts-sync/scripts/content-item-properties.sh WFArticleC
 Prints the properties the Mac ToolKit database lists for each content item class in `contentItems` in `shortcut.go`, or for the classes given. These are the keys a property read can take on a coerced reference, such as `@x['Author'].article`. Pass `--db` for the simulator database.
 
 The database only describes content items with App Intents metadata, and the script prints `(no properties in database)` for the rest (see its header). Take those properties from a reference plist or the Shortcuts app and keep them by hand in `contentTypeProperties` in `shortcut.go`.
+
+## World clock cities
+
+```bash
+bash .claude/skills/shortcuts-sync/scripts/world-clock-cities-sync.sh
+```
+
+Compares the cities Shortcuts knows with `world_clock_cities.tsv`, which backs the `worldClockCity` enum. Each line of the TSV is the identifier Shortcuts writes, the English name and the country. The ToolKit database only describes a city as the result of a query, so the script reads two files in `/System/Library/PrivateFrameworks/AppSupport.framework/Versions/A/Resources/` instead:
+
+| Column | Source |
+|---|---|
+| Identifier and name | `Localizable_Cities.loctable`, the `en` table. Its keys are the identifiers. |
+| Country | `CityInfo.db`, the city's `country_override` when it has one (such as Kosovo), otherwise the `country_name` of its locale. |
+
+The script makes the same changes to the database countries that the TSV has:
+
+- Well known countries are abbreviated: `U.S.A.` is `US`, `U.A.E.` is `UAE`, and England, Scotland and Wales are `UK`.
+- Names with a comma are shortened: the China mainland, Hong Kong and Macao entries are `China`, and Saint Helena, Ascension and Tristan da Cunha is `Saint Helena`.
+- San Marino (262) and Nauru (503) are corrected, because the database gives them the locale of another country (Italy and Micronesia).
+- Cities with no country in the database (UTC, El-Aaiun, Gaza, Hebron, Ramallah, Vatican City) keep just their name.
+- Text is normalized to composed form (NFC), since the framework has decomposed names, such as Côte d'Ivoire, that would not match a city typed in a file.
+
+The report lists cities missing from Cherri as TSV lines ready to add, cities Shortcuts no longer has, renamed cities, and countries that differ. A new city gets its derived country, so check it against the rules above, and check that its `Name, Country` value does not duplicate another city's: the compiler panics on a duplicate. Run it after each macOS release, and pass `--loctable` or `--city-db` to read another OS's copies.
 
 ## Automation triggers
 
