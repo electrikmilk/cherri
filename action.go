@@ -746,6 +746,10 @@ func generateActionParamEnums(focus parameterDefinition) string {
 		definition.WriteString(param.enum)
 		definition.WriteString(ansi(" {\n", dim))
 		var enumerations = getEnum(param.enum)
+		if args.Using("docs") && param.enum == worldClockCityEnum {
+			definition.WriteString(ansi("    // Search with --city=, or see https://cherrilang.org/language/standard/world-clock-cities\n", dim))
+			enumerations = nil
+		}
 		var enumSize = len(enumerations)
 		for i, enum := range enumerations {
 			definition.WriteString(ansi(fmt.Sprintf("    '%s'", strings.ReplaceAll(enum, "'", "\\'")), orange))
