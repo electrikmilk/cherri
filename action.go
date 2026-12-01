@@ -375,6 +375,9 @@ func checkEnum(param *parameterDefinition, argument *actionArgument) {
 		return
 	}
 	if !slices.Contains(enumerations[param.enum], stringValue) {
+		if param.enum == worldClockCityEnum {
+			parserError(invalidWorldClockCityMessage(stringValue))
+		}
 		parserError(
 			fmt.Sprintf(
 				"Invalid value '%s' for argument '%s'.\n\n%s",

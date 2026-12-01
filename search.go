@@ -150,26 +150,34 @@ func glyphsSearch() {
 func handleCitySearch() {
 	buildWorldClockCities()
 	var search = args.Value("city")
-	var cities = slices.Sorted(maps.Keys(worldClockCities))
 	if search == "" {
-		fmt.Println(strings.Join(cities, "\n"))
+		fmt.Println(strings.Join(slices.Sorted(maps.Keys(worldClockCities)), "\n"))
 		return
 	}
 
-	var searchResults strings.Builder
-	for _, city := range cities {
-		var matched, result = matchString(&city, &search)
-		if matched {
-			searchResults.WriteString(fmt.Sprintf("- %s\n", result))
-		}
-	}
-	if searchResults.Len() == 0 {
+	var searchResults = citySearchResults(search)
+	if searchResults == "" {
 		fmt.Println(ansi(fmt.Sprintf("\nNo world clock city matches '%s'.", search), red))
 		return
 	}
 
-	fmt.Println(ansi("\nThe closest cities are:", yellow, italic, bold))
-	fmt.Println(searchResults.String())
+	fmt.Println(searchResults)
+}
+
+// citySearchResults lists the world clock cities that match search, and is empty when none do.
+func citySearchResults(search string) string {
+	var matches strings.Builder
+	for _, city := range slices.Sorted(maps.Keys(worldClockCities)) {
+		var matched, result = matchString(&city, &search)
+		if matched {
+			matches.WriteString(fmt.Sprintf("- %s\n", result))
+		}
+	}
+	if matches.Len() == 0 {
+		return ""
+	}
+
+	return ansi("\nThe closest cities are:", yellow, italic, bold) + "\n" + matches.String()
 }
 
 func matchString(subject *string, search *string) (matched bool, result string) {

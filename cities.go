@@ -53,6 +53,11 @@ func buildWorldClockCities() {
 	enumerations[worldClockCityEnum] = values
 }
 
+// invalidWorldClockCityMessage lists the cities matching value, since the list of every city is too long for an error.
+func invalidWorldClockCityMessage(value string) string {
+	return fmt.Sprintf("Invalid world clock city '%s'.\n%s\nSearch for a city with --city=name.", value, citySearchResults(value))
+}
+
 // checkWorldClockCities validates the names in an array of cities, since an array has no enum to check its values against.
 func checkWorldClockCities(args []actionArgument, _ *actionDefinition) {
 	if len(args) == 0 || args[0].valueType == Variable {
@@ -69,7 +74,7 @@ func checkWorldClockCities(args []actionArgument, _ *actionDefinition) {
 			parserError("World clock cities must be text")
 		}
 		if _, found := worldClockCities[value]; !found {
-			parserError(fmt.Sprintf("Invalid world clock city '%s'", value))
+			parserError(invalidWorldClockCityMessage(value))
 		}
 	}
 }
@@ -86,7 +91,7 @@ func worldClockCityValue(argument actionArgument) any {
 	}
 	var city, found = worldClockCities[value]
 	if !found {
-		parserError(fmt.Sprintf("Invalid world clock city '%s'", value))
+		parserError(invalidWorldClockCityMessage(value))
 	}
 
 	return map[string]any{
