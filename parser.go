@@ -439,16 +439,12 @@ func operandValue(valueType tokenType, value any) string {
 
 // operatorAhead reports whether an arithmetic operator follows the cursor, ignoring spaces.
 func operatorAhead() bool {
-	var spaces int
-	for next(spaces) == ' ' || next(spaces) == '\t' {
-		spaces++
-	}
-
-	switch next(spaces) {
+	var offset = inlineWhitespaceLength()
+	switch next(offset) {
 	case '+', '-', '*', '%':
 		return true
 	case '/':
-		return !commentStartAhead(spaces)
+		return !commentStartAhead(offset)
 	}
 
 	return false
@@ -2177,6 +2173,16 @@ func containsTokens(str *string, v ...tokenType) bool {
 		}
 	}
 	return false
+}
+
+// inlineWhitespaceLength counts the spaces and tabs starting at the cursor without advancing.
+func inlineWhitespaceLength() int {
+	var length int
+	for next(length) == ' ' || next(length) == '\t' {
+		length++
+	}
+
+	return length
 }
 
 func next(mov int) rune {

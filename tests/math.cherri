@@ -32,4 +32,15 @@ statistic("Average", @nums)
 statistic("Minimum", @nums)
 statistic("Maximum", @nums)
 
+const noSpaces = 5+3
+@noSpacesStr = "{noSpaces}"
+if @noSpacesStr != "8" {
+    mustOutput("❌ FAIL: expression without spaces - got {@noSpacesStr}, expected '8'", "❌ FAIL: expression without spaces - got {@noSpacesStr}, expected '8'")
+}
+
+@commented = 4  // trailing comment after a value
+if @commented != 4 {
+    mustOutput("❌ FAIL: trailing comment after value - got {@commented}, expected '4'", "❌ FAIL: trailing comment after value - got {@commented}, expected '4'")
+}
+
 show("✅ All tests passed")
