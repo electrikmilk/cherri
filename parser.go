@@ -593,13 +593,16 @@ func collectActionValue(valueType *tokenType, value *any) {
 	*valueType = Action
 	var identifier = collectIdentifier()
 
+	// A call can be nested in another action's arguments, which still needs its own definition afterward.
+	var outerAction = currentAction
+	defer func() { currentAction = outerAction }()
+
 	if _, found := functions[identifier]; found {
 		*value = makeFunctionRef(&identifier)
 		return
 	}
 
 	*value = collectAction(&identifier)
-	clearCurrentAction()
 }
 
 var checkInlineVarRegex = regexp.MustCompile(`\{(.*?)(?:\['(.*?)'])?(?:\.(.*?))?}`)
