@@ -37,6 +37,8 @@ func decompile(b []byte) {
 	lastDuplicateOutputNames = make(map[string]string)
 	questions = make(map[string]*question)
 	controlFlowGroups = make(map[int]controlFlowGroup)
+	standardActionIncludes = make(map[string]string)
+	writtenStandardIncludes = make(map[string]bool)
 
 	basename = strings.ReplaceAll(basename, " ", "_")
 	outputPath = getOutputPath(basename + ".cherri")
@@ -1300,6 +1302,7 @@ func makeActionCallCode(action *ShortcutAction) string {
 			return actionCallCode.String()
 		}
 	}
+	writeStandardInclude(matchedIdentifier)
 
 	if (matchedAction.macOnly || matchedAction.nonMacOnly) && !setMacDefinition {
 		macDefinition = matchedAction.macOnly && !matchedAction.nonMacOnly

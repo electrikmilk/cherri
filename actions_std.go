@@ -7,6 +7,7 @@ package main
 import (
 	"encoding/base64"
 	"fmt"
+	"maps"
 	"os"
 	"regexp"
 	"slices"
@@ -1059,54 +1060,86 @@ func includeStandardActions() {
 }
 
 // checkMissingStandardInclude returns the include statement that defines the action when parsing,
-// and adds the include to the decompiled source otherwise.
+// and adds the include to the decompiled source otherwise. When decompiling an action that no standard include
+// defines, its app's actions are imported from the ToolKit database instead.
 func checkMissingStandardInclude(identifier *string, parsing bool) (requiredInclude string) {
-	if !parsing && !args.Using("no-toolkit") {
-		connectToolkitDB()
-		var identifiers = strings.Split(*identifier, ".")
-		identifiers = append(identifiers[:3], identifiers[4:]...)
-		var baseIdentifier = strings.Join(identifiers, ".")
-
-		var containerId, containerErr = getContainerIdByIdentifier(&baseIdentifier)
-		if containerErr == nil {
-			var containerName, containerErr = getContainerName(&containerId)
-			importActions(baseIdentifier)
-			if containerErr == nil {
-				popLine(fmt.Sprintf("#import '%s'", containerName))
-			} else {
-				popLine(fmt.Sprintf("#import '%s'", baseIdentifier))
-			}
-
-			return ""
-		}
-	}
-
 	for _, actionInclude := range actionIncludes {
 		if slices.Contains(included, fmt.Sprintf("actions/%s", actionInclude)) {
 			continue
 		}
+		var definedBefore = maps.Clone(actions)
 		prependGeneratedLines(fmt.Sprintf("#include 'actions/%s'\n", actionInclude))
 		resetParse()
 		handleIncludes()
 		handleActionDefinitions()
 
 		if !parsing {
+			// An include that does not define this action stays loaded, so the include of each action it defines
+			// is recorded to be written when one of them is decompiled.
+			for name, definition := range actions {
+				if definedBefore[name] != definition {
+					standardActionIncludes[name] = actionInclude
+				}
+			}
 			mapSplitActions()
 		}
 
-		var _, nameErr = getActionNameByIdentifier(identifier)
+		var name, nameErr = getActionNameByIdentifier(identifier)
 		if nameErr != nil {
 			continue
 		}
 
-		var includeStatement = fmt.Sprintf("#include 'actions/%s'", actionInclude)
 		if parsing {
-			return includeStatement
+			return fmt.Sprintf("#include 'actions/%s'", actionInclude)
 		}
-		popLine(includeStatement)
-		break
+		writeStandardInclude(name)
+		return ""
 	}
+
+	if !parsing && !args.Using("no-toolkit") {
+		importToolkitActions(identifier)
+	}
+
 	return ""
+}
+
+// standardActionIncludes holds the standard include that defines each action loaded while decompiling.
+var standardActionIncludes map[string]string
+
+// writtenStandardIncludes holds the standard includes written to the decompiled source.
+var writtenStandardIncludes map[string]bool
+
+// writeStandardInclude adds the standard include that defines the action called name to the decompiled source,
+// if it has not been added yet.
+func writeStandardInclude(name string) {
+	var actionInclude, found = standardActionIncludes[name]
+	if !found || writtenStandardIncludes[actionInclude] {
+		return
+	}
+	writtenStandardIncludes[actionInclude] = true
+	popLine(fmt.Sprintf("#include 'actions/%s'", actionInclude))
+}
+
+// importToolkitActions imports the actions of the app that the action identifier belongs to from the ToolKit
+// database, and adds the import to the decompiled source.
+func importToolkitActions(identifier *string) {
+	connectToolkitDB()
+	// An app action's identifier is the app's bundle identifier followed by the action's name.
+	var identifiers = strings.Split(*identifier, ".")
+	var baseIdentifier = strings.Join(identifiers[:len(identifiers)-1], ".")
+
+	var containerId, containerErr = getContainerIdByIdentifier(&baseIdentifier)
+	if containerErr != nil {
+		return
+	}
+
+	var containerName, nameErr = getContainerName(&containerId)
+	importActions(baseIdentifier)
+	if nameErr != nil {
+		popLine(fmt.Sprintf("#import '%s'", baseIdentifier))
+		return
+	}
+	popLine(fmt.Sprintf("#import '%s'", containerName))
 }
 
 func getActionNameByIdentifier(identifier *string) (name string, err error) {
