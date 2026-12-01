@@ -37,6 +37,9 @@ func decompile(b []byte) {
 	lastDuplicateOutputNames = make(map[string]string)
 	questions = make(map[string]*question)
 	controlFlowOutputNames = make(map[string]string)
+	controlFlowGroups = make(map[int]controlFlowGroup)
+	standardActionIncludes = make(map[string]string)
+	writtenStandardIncludes = make(map[string]bool)
 
 	basename = strings.ReplaceAll(basename, " ", "_")
 	outputPath = getOutputPath(basename + ".cherri")
@@ -1280,6 +1283,23 @@ func writeActionOutput(action *ShortcutAction) {
 	}
 }
 
+// standardActionIncludes holds the standard include that defines each action loaded while decompiling.
+var standardActionIncludes map[string]string
+
+// writtenStandardIncludes holds the standard includes written to the decompiled source.
+var writtenStandardIncludes map[string]bool
+
+// writeStandardInclude adds the standard include that defines the action called name to the decompiled source,
+// if it has not been added yet.
+func writeStandardInclude(name string) {
+	var actionInclude, found = standardActionIncludes[name]
+	if !found || writtenStandardIncludes[actionInclude] {
+		return
+	}
+	writtenStandardIncludes[actionInclude] = true
+	popLine(fmt.Sprintf("#include 'actions/%s'", actionInclude))
+}
+
 func makeActionCallCode(action *ShortcutAction) string {
 	var actionCallCode strings.Builder
 	var matchedIdentifier, matchedAction = matchAction(action)
@@ -1292,6 +1312,7 @@ func makeActionCallCode(action *ShortcutAction) string {
 			return actionCallCode.String()
 		}
 	}
+	writeStandardInclude(matchedIdentifier)
 
 	if (matchedAction.macOnly || matchedAction.nonMacOnly) && !setMacDefinition {
 		macDefinition = matchedAction.macOnly && !matchedAction.nonMacOnly
