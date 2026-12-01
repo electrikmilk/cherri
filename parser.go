@@ -1964,6 +1964,7 @@ func collectRawString() string {
 }
 
 func collectArray() (array []any) {
+	skipWhitespace()
 	if char == ']' {
 		advance()
 		return
@@ -1983,10 +1984,12 @@ func collectArray() (array []any) {
 
 		array = append(array, value)
 
-		if !isChar(',') {
+		if !isChar(',') || trailingCommaAhead(']') {
 			break
 		}
 	}
+
+	skipWhitespace()
 
 	if !isChar(']') {
 		parserError("Array missing ending bracket")
@@ -2002,6 +2005,7 @@ func collectArray() (array []any) {
 }
 
 func collectDictionary() (dictionary map[string]interface{}) {
+	skipWhitespace()
 	if char == '}' {
 		advance()
 		return
@@ -2012,7 +2016,7 @@ func collectDictionary() (dictionary map[string]interface{}) {
 		var key, value = collectDictionaryItem()
 		dictionary[key] = value
 
-		if !isChar(',') {
+		if !isChar(',') || trailingCommaAhead('}') {
 			break
 		}
 	}
@@ -2030,6 +2034,18 @@ func collectDictionary() (dictionary map[string]interface{}) {
 	}
 
 	return
+}
+
+// trailingCommaAhead reports whether the comma just collected is followed by the closing bracket.
+// The bracket must be on its own line, so a list like [1, 2,] is not written on one line.
+func trailingCommaAhead(closing rune) bool {
+	skipInlineWhitespace()
+	if char == closing {
+		parserError(fmt.Sprintf("Unexpected trailing comma before '%c'. Remove it, or put '%c' on a new line.", closing, closing))
+	}
+
+	skipWhitespace()
+	return char == closing
 }
 
 func collectDictionaryItem() (key string, value any) {

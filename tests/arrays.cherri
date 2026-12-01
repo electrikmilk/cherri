@@ -111,4 +111,36 @@ if listLast.text != "d" {
     mustOutput("❌ FAIL: addListItem - got {listLast}, expected 'd'", "❌ FAIL: addListItem - got {listLast}, expected 'd'")
 }
 
+// multi-line arrays, with and without a trailing comma
+@multiLine = [
+    "first",
+    "second"
+]
+const multiLineLast = getLastItem(@multiLine)
+if multiLineLast.text != "second" {
+    mustOutput("❌ FAIL: multi-line array - got {multiLineLast}, expected 'second'", "❌ FAIL: multi-line array - got {multiLineLast}, expected 'second'")
+}
+
+@trailingComma = [
+    "first",
+    "second",
+]
+const trailingCommaLast = getLastItem(@trailingComma)
+if trailingCommaLast.text != "second" {
+    mustOutput("❌ FAIL: multi-line array trailing comma - got {trailingCommaLast}, expected 'second'", "❌ FAIL: multi-line array trailing comma - got {trailingCommaLast}, expected 'second'")
+}
+
+@emptyMultiLine = [
+]
+const emptyMultiLineCount = count(@emptyMultiLine)
+if emptyMultiLineCount != 0 {
+    mustOutput("❌ FAIL: empty multi-line array - got {emptyMultiLineCount}, expected '0'", "❌ FAIL: empty multi-line array - got {emptyMultiLineCount}, expected '0'")
+}
+
+@rawItems = ['raw']
+const rawItem = getFirstItem(@rawItems)
+if rawItem.text != "raw" {
+    mustOutput("❌ FAIL: raw text array item - got {rawItem}, expected 'raw'", "❌ FAIL: raw text array item - got {rawItem}, expected 'raw'")
+}
+
 show("✅ All tests passed")

@@ -133,4 +133,25 @@ if madeName.text != "Bob" {
     mustOutput("❌ FAIL: dictionary action - got {madeName}, expected 'Bob'", "❌ FAIL: dictionary action - got {madeName}, expected 'Bob'")
 }
 
+// multi-line dictionary with a trailing comma and a multi-line array
+@multiLineDictionary = {
+    "name": "value",
+    "raw": 'raw',
+    "list": [
+        "a",
+        "b",
+    ],
+}
+const multiLineName = getValue(@multiLineDictionary, "name")
+if multiLineName.text != "value" {
+    mustOutput("❌ FAIL: multi-line dictionary - got {multiLineName}, expected 'value'", "❌ FAIL: multi-line dictionary - got {multiLineName}, expected 'value'")
+}
+const multiLineRaw = getValue(@multiLineDictionary, "raw")
+if multiLineRaw.text != "raw" {
+    mustOutput("❌ FAIL: raw text dictionary value - got {multiLineRaw}, expected 'raw'", "❌ FAIL: raw text dictionary value - got {multiLineRaw}, expected 'raw'")
+}
+
+@emptyMultiLineDictionary = {
+}
+
 show("✅ All tests passed")
