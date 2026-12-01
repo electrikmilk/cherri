@@ -226,7 +226,7 @@ func handleFunctionArguments(functionsHeader *strings.Builder, identifier string
 	}
 }
 
-func makeFunctionRef(identifier *string) any {
+func makeFunctionRef(identifier *string) action {
 	var function = functions[*identifier]
 	setCurrentAction(*identifier, &function.definition)
 
@@ -263,17 +263,19 @@ func makeFunctionRef(identifier *string) any {
 		},
 	})
 
+	var output = runSelfAction
 	if function.definition.outputType != "" {
 		var outputIdentifier = fmt.Sprintf("_%s_cherri_call_%d_output", *identifier, function.callCount)
 		insertReference(outputIdentifier, Action, runSelfAction, true)
 
-		return coerceOutputValue(outputIdentifier, function.definition.outputType, runSelfAction)
+		output = coerceOutputValue(outputIdentifier, function.definition.outputType, runSelfAction)
 	}
 
-	return runSelfAction
+	output.function = *identifier
+	return output
 }
 
-func coerceOutputValue(value any, valueType tokenType, defaultValue any) any {
+func coerceOutputValue(value any, valueType tokenType, defaultValue action) action {
 	switch valueType {
 	case String:
 		return makeActionValue("text", []actionArgument{

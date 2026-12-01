@@ -108,4 +108,18 @@ if overriddenGreet != "Hi, World!" {
     mustOutput("❌ FAIL: default arg overridden — got {overriddenGreet}, expected 'Hi, World!'", "❌ FAIL: default arg overridden — got {overriddenGreet}, expected 'Hi, World!'")
 }
 
+// Bool output passed inline to a bool parameter is checked against the declared output type
+function alwaysTrue(): bool {
+    output("1")
+}
+
+function describeFlag(bool flag): text {
+    output("{@flag}")
+}
+
+const flagResult = describeFlag(alwaysTrue())
+if flagResult != "1" {
+    mustOutput("❌ FAIL: bool function output as bool argument - got {flagResult}, expected '1'", "❌ FAIL: bool function output as bool argument - got {flagResult}, expected '1'")
+}
+
 show("✅ All tests passed")

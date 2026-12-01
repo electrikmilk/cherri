@@ -62,6 +62,9 @@ type action struct {
 	def *actionDefinition
 	// args are each of the arguments collected between the actions' parenthesis.
 	args []actionArgument
+	// function is set when this action is the output of a function call, because the action is
+	// runSelf() or its output coercion, and the function's declared output type is the real type.
+	function string
 }
 
 // checkFunc is a function that can be passed a collected actions arguments as a slice of actionArgument and the current action's definition.
@@ -449,25 +452,33 @@ func typeCheck(param *parameterDefinition, argument *actionArgument) {
 
 // validActionOutput checks the output of an action in the case that the output has been assigned to a variable.
 func validActionOutput(param *parameterDefinition, value any) {
-	var actionIdent = value.(action).ident
-	if action, found := actions[actionIdent]; found {
-		var actionOutputType = action.outputType
-		if actionOutputType == "" {
-			return
-		}
-		if actionOutputType != param.validType && param.validType != Variable {
-			if actionOutputType == Date && param.validType == String {
-				return
-			}
-			parserError(fmt.Sprintf("Invalid variable value of action '%v()' (%s) for argument '%s' (%s).\n%s",
-				actionIdent,
-				actionOutputType,
-				param.name,
-				param.validType,
-				generateActionDefinition(*param, false),
-			))
-		}
+	var actionValue = value.(action)
+	var outputType tokenType
+	var source string
+	if actionValue.function != "" {
+		outputType = functions[actionValue.function].definition.outputType
+		source = fmt.Sprintf("function '%s()'", actionValue.function)
+	} else if definition, found := actions[actionValue.ident]; found {
+		outputType = definition.outputType
+		source = fmt.Sprintf("action '%s()'", actionValue.ident)
 	}
+
+	if outputType == "" || outputType == Variable || param.validType == Variable || outputType == param.validType {
+		return
+	}
+	if outputType == Date && param.validType == String {
+		return
+	}
+	if outputType == Float && param.validType == Integer {
+		return
+	}
+	parserError(fmt.Sprintf("Invalid variable value of %s (%s) for argument '%s' (%s).\n%s",
+		source,
+		outputType,
+		param.name,
+		param.validType,
+		generateActionDefinition(*param, false),
+	))
 }
 
 // getArgValue recurses to find the actual value of an argument
