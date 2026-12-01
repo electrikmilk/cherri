@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 
 	"github.com/electrikmilk/args-parser"
 	"howett.net/plist"
@@ -1186,7 +1187,9 @@ func decompObjectValue(valueObj any) string {
 
 func decompAttachmentString(attachmentString *string, attachments map[string]interface{}) {
 	var originalString = *attachmentString
-	var attachmentChars = strings.Split(*attachmentString, "")
+	// An attachment's position counts UTF-16 code units, as Shortcuts does, not characters.
+	var units = utf16.Encode([]rune(*attachmentString))
+	var references = make(map[int]string)
 
 	for attachmentRange, a := range attachments {
 		var attachmentStart, _, _ = strings.Cut(attachmentRange, ",")
@@ -1219,10 +1222,19 @@ func decompAttachmentString(attachmentString *string, attachments map[string]int
 			decompAggrandizements(&variableName, attachment.Aggrandizements)
 		}
 
-		attachmentChars[position] = fmt.Sprintf("{%s}", variableName)
+		references[position] = fmt.Sprintf("{%s}", variableName)
 	}
 
-	*attachmentString = escapeString(strings.Join(attachmentChars, ""))
+	var text strings.Builder
+	var start = 0
+	for _, position := range slices.Sorted(maps.Keys(references)) {
+		text.WriteString(string(utf16.Decode(units[start:position])))
+		text.WriteString(references[position])
+		start = position + 1
+	}
+	text.WriteString(string(utf16.Decode(units[start:])))
+
+	*attachmentString = escapeString(text.String())
 
 	if !decompilingDictionary && !decompilingText {
 		if originalString == ObjectReplaceCharStr {
