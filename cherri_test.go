@@ -184,7 +184,6 @@ func TestDecomp(t *testing.T) {
 // file name without _unsigned.shortcut. An entry that starts passing must be removed.
 var roundTripGaps = map[string]string{
 	"functions":           "functions are not decompiled",
-	"shortcuts":           "panic: interface {} is string, not map[string]interface {}",
 	"calendar":            "Invalid value of bool for array argument 'repeatWeekdays'",
 	"contacts":            "Missing required 5th argument 'company'",
 	"device":              "Missing required 1st argument 'appID'",
