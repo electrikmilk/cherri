@@ -31,7 +31,6 @@ type controlFlowGroup struct {
 	uuid       string
 	hasElse    bool // Shortcuts has nothing after the plain Otherwise of an if.
 	assignTo   string
-	assignType tokenType
 }
 
 var controlFlowGroups map[int]controlFlowGroup
@@ -1076,7 +1075,7 @@ func collectControlFlowOutput(identifier string, constant bool, varType tokenTyp
 	}
 
 	if !constant {
-		assignGroupOutput(identifier, varType)
+		assignGroupOutput(identifier)
 	}
 
 	return true
@@ -1089,22 +1088,10 @@ func controlFlowOutputName(identifier string, constant bool, varType tokenType, 
 		return identifier
 	}
 	if varType != Variable {
-		checkModifiableNumber(identifier)
+		parserError("Control flow output cannot be used with '+=', '-=', '*=' or '/='.")
 	}
 
 	return reserveOutputName(outputName)
-}
-
-func checkModifiableNumber(identifier string) {
-	var definition, found = resolveDefinition(identifier)
-	if !found {
-		parserError(fmt.Sprintf("Cannot modify undefined variable '%s'.", identifier))
-	}
-
-	var valueType = effectiveType(definition)
-	if valueType != Integer && valueType != Float {
-		parserError(fmt.Sprintf("Control flow output can only modify number variables, '%s' has type '%s'.", identifier, valueType))
-	}
 }
 
 // reserveOutputName registers the name right away so nested groups cannot take the same one.
@@ -1115,10 +1102,9 @@ func reserveOutputName(name string) string {
 	return outputName
 }
 
-func assignGroupOutput(identifier string, assignType tokenType) {
+func assignGroupOutput(identifier string) {
 	var group = controlFlowGroups[groupingIdx]
 	group.assignTo = identifier
-	group.assignType = assignType
 	controlFlowGroups[groupingIdx] = group
 }
 
@@ -1130,7 +1116,7 @@ func assignControlFlowOutput(group controlFlowGroup) {
 		constant:     true,
 	}
 	tokens = append(tokens, token{
-		typeof:    group.assignType,
+		typeof:    Variable,
 		ident:     group.assignTo,
 		valueType: Variable,
 		value:     output,
