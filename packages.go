@@ -7,12 +7,12 @@ package main
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/electrikmilk/args-parser"
-	"github.com/go-git/go-git/v5"
 	"howett.net/plist"
 )
 
@@ -50,11 +50,7 @@ func (pkg *cherriPackage) install() (installed bool) {
 	fmt.Println(fmt.Sprintf("Installing %s from %s...", pkg.signature(), pkg.url()))
 
 	var packagePath = pkg.path()
-	var _, cloneErr = git.PlainClone(packagePath, false, &git.CloneOptions{
-		URL:          pkg.url(),
-		SingleBranch: true,
-		Depth:        5,
-	})
+	var cloneErr = cloneRepository(pkg.url(), packagePath)
 	if cloneErr != nil {
 		pkg.failed(cloneErr)
 		return
@@ -75,6 +71,24 @@ func (pkg *cherriPackage) install() (installed bool) {
 	fmt.Println(ansi(fmt.Sprintf("[+] %s installed: %s\n", pkg.signature(), pkg.path()), green))
 
 	return true
+}
+
+// cloneRepository uses the git executable so the compiler binary does not have to embed a git implementation.
+func cloneRepository(url string, destination string) error {
+	var gitPath, lookErr = exec.LookPath("git")
+	if lookErr != nil {
+		return fmt.Errorf("git is required to install packages but was not found in PATH")
+	}
+
+	var clone = exec.Command(gitPath, "clone", "--depth=5", "--single-branch", "--", url, destination)
+	// Without this, git prompts for credentials on a missing or private repository and hangs.
+	clone.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	var output, cloneErr = clone.CombinedOutput()
+	if cloneErr != nil {
+		return fmt.Errorf("%w: %s", cloneErr, strings.TrimSpace(string(output)))
+	}
+
+	return nil
 }
 
 func (pkg *cherriPackage) removeFiles() {
