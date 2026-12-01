@@ -37,10 +37,10 @@ func parseCopyPastes() {
 			advanceUntil('\n')
 		case commentAhead():
 			collectComment()
-		case startOfLineTokenAheadWithSpace(Copy):
+		case startingTokenAheadWithSpace(Copy):
 			advance()
 			collectCopy()
-		case startOfLineTokenAheadWithSpace(Paste):
+		case startingTokenAheadWithSpace(Paste):
 			advance()
 			pasteCopy()
 		}

@@ -886,11 +886,11 @@ func parseActionDefinitions() {
 			advanceUntil('\n')
 		case commentAhead():
 			collectComment()
-		case startOfLineTokenAheadWithSpace(Enumeration):
+		case startingTokenAheadWithSpace(Enumeration):
 			collectEnumeration()
-		case startOfLineTokenAheadWithSpace(App):
+		case startingTokenAheadWithSpace(App):
 			collectAppDeclaration()
-		case startOfLineTokenAheadWithSpace(Action):
+		case startingTokenAheadWithSpace(Action):
 			advance()
 			collectDefinedAction()
 		}

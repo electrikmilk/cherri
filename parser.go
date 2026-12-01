@@ -2198,7 +2198,7 @@ func startOfLineTokenAhead(token tokenType) bool {
 	return lineCharIdx == 0 && tokenAhead(token)
 }
 
-func startOfLineTokenAheadWithSpace(token tokenType) bool {
+func startingTokenAheadWithSpace(token tokenType) bool {
 	return lineCharIdx == 0 && tokenAheadWithSpace(token)
 }
 
