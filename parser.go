@@ -276,11 +276,11 @@ func parse() {
 		collectRepeat("")
 	case tokenAhead(RepeatWithEach):
 		collectRepeatEach("")
-	case tokenAhead(Menu):
+	case tokenAheadWithSpace(Menu):
 		collectMenu("")
 	case tokenAhead(Item):
 		collectMenuItem()
-	case tokenAhead(If):
+	case tokenAheadWithSpace(If):
 		collectConditionals("")
 	case tokenAhead(RightBrace):
 		collectEndStatement()
@@ -1063,10 +1063,10 @@ func collectControlFlowOutput(identifier *string, constant *bool) (identified bo
 	var controlFlowOutput bool
 
 	switch {
-	case tokenAhead(If):
+	case tokenAheadWithSpace(If):
 		collectConditionals(*identifier)
 		controlFlowOutput = true
-	case tokenAhead(Menu):
+	case tokenAheadWithSpace(Menu):
 		collectMenu(*identifier)
 		controlFlowOutput = true
 	case tokenAhead(Repeat):
@@ -2151,7 +2151,12 @@ func startOfLineTokenAhead(token tokenType) bool {
 }
 
 func startOfLineTokenAheadWithSpace(token tokenType) bool {
-	return next(len(token)) == ' ' && startOfLineTokenAhead(token)
+	return lineCharIdx == 0 && tokenAheadWithSpace(token)
+}
+
+// tokenAheadWithSpace checks the space before tokenAhead because tokenAhead advances on a match.
+func tokenAheadWithSpace(token tokenType) bool {
+	return next(len(token)) == ' ' && tokenAhead(token)
 }
 
 func tokenAhead(token tokenType) bool {

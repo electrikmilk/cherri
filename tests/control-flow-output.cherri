@@ -57,4 +57,18 @@ if @gradeStr != "b" {
     mustOutput("❌ FAIL: else if output - got {@gradeStr}, expected 'b'", "❌ FAIL: else if output - got {@gradeStr}, expected 'b'")
 }
 
+const ifReady = text("ready")
+@fromIf = ifReady
+@fromIfStr = "{@fromIf}"
+if @fromIfStr != "ready" {
+    mustOutput("❌ FAIL: if-prefixed reference - got {@fromIfStr}, expected 'ready'", "❌ FAIL: if-prefixed reference - got {@fromIfStr}, expected 'ready'")
+}
+
+const menuLabel = text("label")
+@fromMenu = menuLabel
+@fromMenuStr = "{@fromMenu}"
+if @fromMenuStr != "label" {
+    mustOutput("❌ FAIL: menu-prefixed reference - got {@fromMenuStr}, expected 'label'", "❌ FAIL: menu-prefixed reference - got {@fromMenuStr}, expected 'label'")
+}
+
 show("✅ All tests passed")
