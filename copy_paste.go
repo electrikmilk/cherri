@@ -6,18 +6,15 @@ package main
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 
 	"github.com/electrikmilk/args-parser"
 )
 
 var pasteables map[string]string
-var copyPasteRegex = regexp.MustCompile(`(copy )?([\W_]+)\{`)
 
 func handleCopyPastes() {
-	var matches = copyPasteRegex.FindAllStringSubmatch(contents, -1)
-	if len(matches) == 0 {
+	if !strings.Contains(contents, string(Copy)+" ") && !strings.Contains(contents, string(Paste)+" ") {
 		return
 	}
 
