@@ -16,8 +16,8 @@ enum generativeResultType {
 }
 
 enum Model {
-    'Apple Intelligence'
-    'Apple Intelligence Pro'
+    'Apple Intelligence',
+    'Apple Intelligence Pro',
     'Apple Intelligence on Device',
     'ChatGPT',
 }
@@ -63,7 +63,7 @@ action v26 'askllm' askChatGPT(
 // Deprecated: iOS 27 changed the name of Cloud models.
 
 enum LLMModel {
-    'Private Cloud Compute'
+    'Private Cloud Compute',
     'Apple Intelligence on Device',
     'ChatGPT',
 }

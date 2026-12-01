@@ -43,22 +43,22 @@ enum statisticOperations {
 action 'statistics' statistic(statisticOperations operation: 'WFStatisticsOperation', variable input: 'WFInput')
 
 enum roundingPlace {
- 'Millions'
- 'Hundred Thousands'
- 'Ten Thousands'
- 'Thousands'
- 'Hundreds'
- 'Tens'
- 'Integer'
- 'Tenths'
- 'Hundredths'
- 'Thousandths'
- 'Ten-Thousandths'
- 'Hundred-Thousandths'
- 'Millionths'
- 'Ten-Millionths'
- 'Hundred-Millionths'
- 'Billionths'
+ 'Millions',
+ 'Hundred Thousands',
+ 'Ten Thousands',
+ 'Thousands',
+ 'Hundreds',
+ 'Tens',
+ 'Integer',
+ 'Tenths',
+ 'Hundredths',
+ 'Thousandths',
+ 'Ten-Thousandths',
+ 'Hundred-Thousandths',
+ 'Millionths',
+ 'Ten-Millionths',
+ 'Hundred-Millionths',
+ 'Billionths',
  '10^'
 }
 

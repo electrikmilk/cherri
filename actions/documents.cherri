@@ -102,15 +102,15 @@ action 'documentpicker.save' saveFile(text path: 'WFFileDestinationPath', &varia
 }
 
 enum fileSizeFormat {
-    'Closest Unit'
-    'Bytes'
-    'Kilobytes'
-    'Megabytes'
-    'Gigabytes'
-    'Terabytes'
-    'Petabytes'
-    'Exabytes'
-    'Zettabytes'
+    'Closest Unit',
+    'Bytes',
+    'Kilobytes',
+    'Megabytes',
+    'Gigabytes',
+    'Terabytes',
+    'Petabytes',
+    'Exabytes',
+    'Zettabytes',
     'Yottabytes'
 }
 
