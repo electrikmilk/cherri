@@ -877,10 +877,14 @@ func collectRawStringList(valueName string, collected func(value string)) (list 
 		}
 
 		skipWhitespace()
-		if char == ',' {
-			advance()
-			trailingCommaAhead('}')
+		if char == '}' {
+			return
 		}
+		if char != ',' {
+			parserError(fmt.Sprintf("Expected , or } after %s.", valueName))
+		}
+		advance()
+		trailingCommaAhead('}')
 	}
 }
 
