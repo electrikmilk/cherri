@@ -32,7 +32,7 @@
 
             src = ./.;
 
-            vendorHash = "sha256-LtACCOt0UBm2nLsn28X2r09vz01MHncy4nnNEGy7+i0=";
+            vendorHash = "sha256-C9tzlvcfm65V5wOwrNV9ETCuGFvZThBofkD7tjsUIUM=";
 
             # Only run tests that don't require network access
             # TestDecomp is excluded due to a pre-existing bug
