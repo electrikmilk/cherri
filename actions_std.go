@@ -1020,6 +1020,7 @@ func loadBasicStandardActions() {
 }
 
 func loadActionsByCategory() {
+	buildWorldClockCities()
 	for _, actionInclude := range actionCategories {
 		prependGeneratedLines(fmt.Sprintf("#include 'actions/%s'\n", actionInclude))
 		resetParse()
