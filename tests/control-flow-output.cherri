@@ -117,4 +117,18 @@ if @innerStr != "inner yes" {
 }
 show("{@repeatedVar}")
 
+@two = 2
+@three = 3
+const bonus = if @x > 3 {
+    number(@two)
+} else {
+    number(@three)
+}
+@withBonus = 1
+@withBonus += bonus
+@withBonusStr = "{@withBonus}"
+if @withBonusStr != "3" {
+    mustOutput("❌ FAIL: add if output constant - got {@withBonusStr}, expected '3'", "❌ FAIL: add if output constant - got {@withBonusStr}, expected '3'")
+}
+
 show("✅ All tests passed")

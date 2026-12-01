@@ -7,6 +7,7 @@ package main
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -301,6 +302,11 @@ func variableValueModifier(token *token, reference *WFActionReference) {
 		if definition, found := resolveDefinition(token.value.(varValue).value.(string)); found {
 			valueType = effectiveType(definition)
 		}
+	}
+	// An untyped operand, like control flow output, has no operation of its own, so it takes the one of the variable it modifies.
+	if !slices.Contains([]tokenType{Integer, Float, String, RawString}, valueType) {
+		var modified, _ = resolveDefinition(token.ident)
+		valueType = effectiveType(modified)
 	}
 	switch valueType {
 	case Integer, Float:
