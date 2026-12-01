@@ -26,6 +26,7 @@ go run . file.cherri --debug      # also writes .plist and preprocessed file
 go test -run TestCherriNoSign     # compile all tests/*.cherri files, skip signing (use on non-macOS)
 go test -run '^TestCherri$'       # same but with signing (macOS only)
 go test -run TestDecomp           # decompile tests/decomp-me.plist, compare to tests/decomp-expected.cherri
+go test -run '^TestRoundTrip$'    # decompile each compiled test and compile it again (run TestCherriNoSign first)
 go test -run TestActionIdentifiers # verify specific action identifier output
 
 # Search actions and glyphs (requires build)
@@ -280,6 +281,8 @@ Each file in `tests/*.cherri` (except `decomp-expected.cherri` and `decomp-me.ch
 The test runner calls `compile()` which calls `main()`, so `os.Args[1]` is set to the test file path before each run. Global state is fully reset via `resetParser()` after each test.
 
 `TestDecomp` is a diff test: it decompiles `tests/decomp-me.plist` and expects byte-for-byte equality with `tests/decomp-expected.cherri`. When decompiler output changes intentionally, regenerate the expected file.
+
+`TestRoundTrip` decompiles each compiled test, compiles the code again and expects the same actions in the same order. Parameters are not compared, as the decompiled code only has to do the same as the Shortcut. `roundTripGaps` lists the tests that do not round trip yet.
 
 **Verification hierarchy:** On macOS, always run `go test -run '^TestCherri$'` as the final automated check — it is never sufficient to stop at `TestCherriNoSign`. `TestCherriNoSign` only confirms compilation does not panic; it does not validate plist structure. The signing step in `TestCherri` is the only automated confirmation that the generated plist is structurally accepted by the Shortcuts runtime. Use `TestCherriNoSign` only for rapid iteration or on non-macOS hosts. After `TestCherri` passes, the user performs the final verification: open the compiled `.shortcut` in QuickLook and import it into the Shortcuts app to confirm it runs correctly — this step cannot be automated.
 
