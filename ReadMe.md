@@ -35,8 +35,8 @@ The primary goal is to make it practical to create large Shortcut projects (with
 - #️⃣ Include files within others for large Shortcut projects
 - 🔄 Define functions to run within their own scope at the top of your Shortcut to reduce duplicate actions
 - 📋 Copy-paste actions automatically
-- 📇 Generate VCards for menus
-- 📄 Embed files in base64
+- 📇 Built-in action that generates VCards for menus
+- 📄 Embed local files in base64
 
 #### 3rd Party support
 
