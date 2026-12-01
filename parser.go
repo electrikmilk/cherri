@@ -1005,6 +1005,7 @@ func collectVariable(constant bool) {
 			case Expression:
 				expressionToReference(&valueType, &value)
 			}
+			checkModifierType(identifier, varType, valueType, value)
 		}
 		if valueType == Variable && value.(varValue).value == "Ask" {
 			parserError("Ask global cannot be used as a variable value.")
@@ -1037,6 +1038,28 @@ func collectVariable(constant bool) {
 			constant:     constant,
 		}
 	}
+}
+
+// modifierTypes are the value types variableValueModifier makes an action for.
+var modifierTypes = []tokenType{Integer, Float, String, RawString}
+
+// checkModifierType rejects values without a known type, as the type decides the action that modifies the variable.
+func checkModifierType(identifier string, modifier tokenType, valueType tokenType, value any) {
+	// Arrays are appended to, whatever the value is.
+	if variables[identifier].valueType == Arr {
+		return
+	}
+	if valueType == Variable {
+		valueType = referenceType(value.(varValue))
+	}
+	if slices.Contains(modifierTypes, valueType) {
+		return
+	}
+
+	if valueType == "" {
+		parserError(fmt.Sprintf("Cannot use '%s' with a value of unknown type. Coerce it to a type (e.g. .number or .text).", modifier))
+	}
+	parserError(fmt.Sprintf("Invalid type '%s' for '%s'\nAllowed types: %s", valueType, modifier, modifierTypes))
 }
 
 func collectVariableModifier(constant bool, varType *tokenType) {
