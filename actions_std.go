@@ -512,8 +512,12 @@ var actions = map[string]*actionDefinition{
 		decomp: func(action *ShortcutAction) (arguments []string) {
 			if action.WFWorkflowActionParameters["target"] != nil {
 				var workflow = action.WFWorkflowActionParameters["target"].(map[string]interface{})
-				var title = workflow["title"].(map[string]interface{})
-				arguments = append(arguments, decompValue(title["key"]))
+				// The compiler writes the title as text, but it can also be a dictionary that holds it under key.
+				if title, isLocalized := workflow["title"].(map[string]interface{}); isLocalized {
+					arguments = append(arguments, decompValue(title["key"]))
+					return
+				}
+				arguments = append(arguments, decompValue(workflow["title"]))
 			}
 			return
 		},
@@ -535,10 +539,11 @@ var actions = map[string]*actionDefinition{
 			}
 		},
 		decomp: func(action *ShortcutAction) (arguments []string) {
-			if action.WFWorkflowActionParameters["WFInput"] != nil {
-				arguments = append(arguments, decompValue(action.WFWorkflowActionParameters["WFInput"]))
+			// The input is required, so running with no input is written as nil.
+			if action.WFWorkflowActionParameters["WFInput"] == nil {
+				return []string{"nil"}
 			}
-			return
+			return []string{decompValue(action.WFWorkflowActionParameters["WFInput"])}
 		},
 	},
 	"run": {
