@@ -5,6 +5,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -81,17 +82,17 @@ func writeShortcut(path string, debug string) {
 		fmt.Printf("Writing to %s...", debug)
 	}
 
-	var unsignedFile, unsignedFileErr = os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0644)
-	handle(unsignedFileErr)
-	defer unsignedFile.Close()
-
-	var plistEncoder = plist.NewEncoder(unsignedFile)
+	var encoded bytes.Buffer
+	var plistEncoder = plist.NewEncoder(&encoded)
 	if args.Using("debug") {
 		plistEncoder.Indent("\t")
 	}
 
 	var encodeErr = plistEncoder.Encode(shortcut)
 	handle(encodeErr)
+
+	var writeErr = os.WriteFile(path, encoded.Bytes(), 0644)
+	handle(writeErr)
 
 	if writeDebugOutput {
 		fmt.Println(ansi("Done.", green))
