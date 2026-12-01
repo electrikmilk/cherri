@@ -17,25 +17,32 @@ The primary goal is to make it practical to create large Shortcut projects (with
 
 ### 🌟 Top Features
 
-- 🖥️ Laptop/Desktop-based development (CLI, [VSCode extension](https://marketplace.visualstudio.com/items?itemName=electrikmilk.cherri-vscode-extension), macOS app)
 - 🎓 Easy to learn and syntax similar to other languages
-- 🐞 1-1 translation to Shortcut actions as much as possible to make debugging easier
-- 🥾 Half-bootstrapped: Most actions and types are written in the language
-- 💻 Import actions on your Mac
-- 📦 Package manager: Remote Git repo-based package manager built in, allowing for automatic inclusion and updates.
+- ➗ Inline expressions, variables, action and function calls anywhere you can add a value
+- 🔢 Type system and type inference
+- 🥾 Half-bootstrapped: Most standard actions and types are written in the language
+- 💻 Import actions from your Mac
 - 🪄 No magic variables syntax, they're constants instead
 - 🪶 Optimized to create as small as possible Shortcuts and reduce memory usage at runtime
-- #️⃣ Include files within others for large Shortcut projects
-- 🔧 Define actions with type checking, enums, optionals, default values, raw identifiers, and raw keys.
-- 🔄 Define functions to run within their own scope at the top of your Shortcut to reduce duplicate actions.
-- 📋 Copy-paste actions automatically
-- 🥩 Enter action identifier and parameters manually using Raw Actions.
 - ❓ Define import questions
+- 🔀 Convert Shortcuts from an iCloud link or file with the `--import=` option
+- 🔏 Signs using macOS, falls back on [HubSign](https://routinehub.co/membership) (requires a RoutineHub API key, `--routinehub-api-key=`) or another server that uses [scaxyz/shortcut-signing-server](https://github.com/scaxyz/shortcut-signing-server)
+
+#### Maintainability
+
+- 🖥️ Laptop/Desktop-based development (CLI, [VSCode extension](https://marketplace.visualstudio.com/items?itemName=electrikmilk.cherri-vscode-extension), [macOS app](https://github.com/electrikmilk/cherri-macos-app)
+- 🐞 Natural translation to Shortcut actions as much as possible to make debugging easier
+- #️⃣ Include files within others for large Shortcut projects
+- 🔄 Define functions to run within their own scope at the top of your Shortcut to reduce duplicate actions
+- 📋 Copy-paste actions automatically
 - 📇 Generate VCards for menus
 - 📄 Embed files in base64
-- 🔀 Convert Shortcuts from an iCloud link with the `--import=` option
-- 🔢 Type system and type inference
-- 🔏 Signs using macOS, falls back on [HubSign](https://routinehub.co/membership) (requires a RoutineHub API key, `--routinehub-api-key=`) or another server that uses [scaxyz/shortcut-signing-server](https://github.com/scaxyz/shortcut-signing-server).
+
+#### 3rd Party support
+
+- 🔧 Define actions with type checking, enums, optionals, default values, identifiers, intents, and parameter keys
+- 📦 Package manager: Remote Git repo-based package manager built in, allowing for automatic inclusion and updates
+- 🥩 Enter action identifier and parameters manually using Raw Actions.
 
 ### Resources
 
