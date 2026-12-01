@@ -2248,6 +2248,11 @@ func startOfLineTokenAhead(token tokenType) bool {
 	return lineCharIdx == 0 && tokenAhead(token)
 }
 
+// hasLineStartToken is a cheap precheck for the line start token matchers, so prose such as a comment saying "copy this" does not count.
+func hasLineStartToken(source string, token string) bool {
+	return strings.HasPrefix(source, token) || strings.Contains(source, "\n"+token)
+}
+
 func startingTokenAheadWithSpace(token tokenType) bool {
 	return lineCharIdx == 0 && tokenAheadWithSpace(token)
 }

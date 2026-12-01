@@ -13,4 +13,26 @@ if @clipStr != "cherri-test" {
     mustOutput("❌ FAIL: clipboard round-trip — got {@clipStr}, expected 'cherri-test'", "❌ FAIL: clipboard round-trip — got {@clipStr}, expected 'cherri-test'")
 }
 
+// decoys: prose that mentions copy and paste must not be read as a copy or paste statement
+/*
+copy this value to the clipboard,
+paste it somewhere else later.
+*/
+// remember to copy this, then paste it
+@decoyText = "tap to copy or paste"
+if @decoyText != "tap to copy or paste" {
+    alert("❌ FAIL: copy/paste decoy - got {@decoyText}, expected 'tap to copy or paste'")
+}
+
+// a real statement after the decoys must still be found
+copy afterDecoys {
+    @afterDecoysValue = "pasted"
+}
+
+paste afterDecoys
+
+if @afterDecoysValue != "pasted" {
+    alert("❌ FAIL: copy/paste after decoys - got {@afterDecoysValue}, expected 'pasted'")
+}
+
 show("✅ All tests passed")

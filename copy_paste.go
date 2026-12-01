@@ -14,7 +14,7 @@ import (
 var pasteables map[string]string
 
 func handleCopyPastes() {
-	if !strings.Contains(contents, string(Copy)+" ") && !strings.Contains(contents, string(Paste)+" ") {
+	if !hasLineStartToken(contents, string(Copy)+" ") && !hasLineStartToken(contents, string(Paste)+" ") {
 		return
 	}
 

@@ -51,7 +51,7 @@ var imported []string
 var toolkitLocale = "en"
 
 func handleImports() {
-	if !strings.Contains(contents, string(Import)) {
+	if !hasLineStartToken(contents, string(Import)) {
 		return
 	}
 
