@@ -126,7 +126,11 @@ func mapControlFlowOutputs() {
 }
 
 // Map out variables in the Shortcut and their UUIDs for later checks.
+// appendedVariables holds the variables that are appended to.
+var appendedVariables map[string]bool
+
 func mapVariables() {
+	appendedVariables = make(map[string]bool)
 	for _, action := range shortcut.WFWorkflowActions {
 		currentAction.identifier = action.WFWorkflowActionIdentifier
 		var params = action.WFWorkflowActionParameters
@@ -135,6 +139,9 @@ func mapVariables() {
 			sanitizeIdentifier(&varName)
 			if _, found := variables[varName]; !found {
 				variables[varName] = varValue{}
+			}
+			if action.WFWorkflowActionIdentifier == AppendVariableIdentifier {
+				appendedVariables[varName] = true
 			}
 
 			if action.WFWorkflowActionParameters["WFInput"] != nil {
@@ -713,6 +720,9 @@ func decompVariable(action *ShortcutAction) {
 		}
 
 		code.WriteString(currentVariableValue)
+	} else if action.WFWorkflowActionParameters["WFInput"] == nil && appendedVariables[variableName] {
+		// The compiler only appends to a variable it knows is an array, and writes an empty one with no input.
+		code.WriteString(" = []")
 	} else {
 		var decompInput = decompValue(action.WFWorkflowActionParameters["WFInput"])
 		if decompInput != "" {
