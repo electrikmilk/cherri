@@ -1536,36 +1536,44 @@ func actionIdentifierEnd(identifier string) string {
 }
 
 func decompActionArguments(actionCallCode *strings.Builder, matchedAction *actionDefinition, action *ShortcutAction) {
-	for i, param := range matchedAction.parameters {
-		if param.key == "" {
-			continue
+	// Arguments are positional, so a missing argument before one that is written is written as its default, and
+	// missing optional arguments after the last one are left out.
+	var arguments []string
+	var writtenCount int
+	for _, param := range matchedAction.parameters {
+		var argValue = decompArgumentValue(param, action)
+		if argValue != "" || !param.optional {
+			writtenCount = len(arguments) + 1
 		}
-
-		var argValue string
-		if identifier, found := takeQuestionBinding(param.key, param.validType); found {
-			argValue = identifier
-		} else if value, found := action.WFWorkflowActionParameters[param.key]; found {
-			argValue = decompValue(value)
-		} else if !param.optional {
+		if argValue == "" {
 			argValue = makeDefaultValue(param)
 		}
-
-		switch param.validType {
-		case Integer:
-			if startsWith(Ask, argValue) {
-				break
-			}
-			argValue = strings.Trim(argValue, "\"")
-		}
-
-		if argValue != "" {
-			if i == 0 {
-				actionCallCode.WriteString(argValue)
-			} else {
-				actionCallCode.WriteString(fmt.Sprintf(", %s", argValue))
-			}
-		}
+		arguments = append(arguments, argValue)
 	}
+
+	actionCallCode.WriteString(strings.Join(arguments[:writtenCount], ", "))
+}
+
+// decompArgumentValue returns the argument the action's parameters hold for param, or an empty string if they
+// hold none.
+func decompArgumentValue(param parameterDefinition, action *ShortcutAction) string {
+	if param.key == "" {
+		return ""
+	}
+	if identifier, found := takeQuestionBinding(param.key, param.validType); found {
+		return identifier
+	}
+	var value, found = action.WFWorkflowActionParameters[param.key]
+	if !found {
+		return ""
+	}
+
+	var argValue = decompValue(value)
+	if param.validType == Integer && !startsWith(Ask, argValue) {
+		argValue = strings.Trim(argValue, "\"")
+	}
+
+	return argValue
 }
 
 func makeDefaultValue(param parameterDefinition) string {
