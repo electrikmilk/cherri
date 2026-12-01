@@ -131,4 +131,16 @@ if @withBonusStr != "3" {
     mustOutput("❌ FAIL: add if output constant - got {@withBonusStr}, expected '3'", "❌ FAIL: add if output constant - got {@withBonusStr}, expected '3'")
 }
 
+const oneLine = if @x > 3 { text("yes") } else { text("no") }
+@oneLineStr = "{oneLine}"
+if @oneLineStr != "yes" {
+    mustOutput("❌ FAIL: single-line if output - got {@oneLineStr}, expected 'yes'", "❌ FAIL: single-line if output - got {@oneLineStr}, expected 'yes'")
+}
+
+@oneLineVar = if @x > 100 { text("yes") } else { text("no") }
+@oneLineVarStr = "{@oneLineVar}"
+if @oneLineVarStr != "no" {
+    mustOutput("❌ FAIL: single-line if output to variable - got {@oneLineVarStr}, expected 'no'", "❌ FAIL: single-line if output to variable - got {@oneLineVarStr}, expected 'no'")
+}
+
 show("✅ All tests passed")
