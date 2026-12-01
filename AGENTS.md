@@ -34,6 +34,7 @@ go run . --help                 # all CLI flags (-o= sets output path)
 go test -run '^TestCherri$'       # compile and sign all tests/*.cherri (macOS)
 go test -run TestCherriNoSign     # same, no signing (non-macOS or fast iteration)
 go test -run TestDecomp           # decompile tests/decomp-me.plist, diff against tests/decomp-expected.cherri
+go test -run '^TestRoundTrip$'    # decompile each compiled test and compile it again (run TestCherriNoSign first)
 go test -run TestActionIdentifiers
 
 cherri --action=actionName        # look up an action signature (requires build)
@@ -99,6 +100,8 @@ Every `tests/*.cherri` (except `decomp-expected.cherri` and `decomp-me.cherri`) 
 **Run tests individually with `-run`, anchored.** Global state (e.g. the `actions` map) accumulates across test functions in one process. `-run TestCherri` also matches `TestCherriNoSign` and fails with errors like `Duplicate enumeration 'backgroundSound'`.
 
 **`TestDecomp`** expects byte-for-byte equality. Regenerate `tests/decomp-expected.cherri` when decompiler output changes intentionally.
+
+**`TestRoundTrip`** decompiles each compiled test, compiles the code again and expects the same actions in the same order. Parameters are not compared, as the decompiled code only has to do the same as the Shortcut. `roundTripGaps` lists the tests that do not round trip yet.
 
 **Test file pattern:** Files compile in CI and also run in Shortcuts to check runtime behavior:
 
