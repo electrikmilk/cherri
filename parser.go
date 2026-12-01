@@ -1476,6 +1476,9 @@ func collectRepeat(identifier string) {
 	var timesType tokenType
 	var timesValue any
 	collectValue(&timesType, &timesValue, '{')
+	if timesType == Action {
+		actionCallToReference(&timesType, &timesValue)
+	}
 	if timesType == Expression {
 		expressionToReference(&timesType, &timesValue)
 	}
@@ -1531,6 +1534,9 @@ func collectRepeatEach(identifier string) {
 	var iterableType tokenType
 	var iterableValue any
 	collectValue(&iterableType, &iterableValue, '{')
+	if iterableType == Action {
+		actionCallToReference(&iterableType, &iterableValue)
+	}
 	advanceTimes(2)
 
 	tokens = append(tokens,

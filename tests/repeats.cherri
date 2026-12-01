@@ -102,4 +102,22 @@ if @outerIdxCapture != 3 {
     mustOutput("❌ FAIL: nested for/in outer RepeatIndex — got {@outerIdxCapture}, expected '3'", "❌ FAIL: nested for/in outer RepeatIndex — got {@outerIdxCapture}, expected '3'")
 }
 
+// repeat count from an inline action call
+@inlineCountRuns = 0
+repeat i4 for count(@items) {
+    @inlineCountRuns += 1
+}
+if @inlineCountRuns != 3 {
+    mustOutput("❌ FAIL: repeat inline action count - got {@inlineCountRuns}, expected '3'", "❌ FAIL: repeat inline action count - got {@inlineCountRuns}, expected '3'")
+}
+
+// for/in over an inline action call
+@inlineLast = ""
+for inlineItem in list("one", "two") {
+    @inlineLast = "{inlineItem}"
+}
+if @inlineLast != "two" {
+    mustOutput("❌ FAIL: for/in inline action - got {@inlineLast}, expected 'two'", "❌ FAIL: for/in inline action - got {@inlineLast}, expected 'two'")
+}
+
 show("✅ All tests passed")
