@@ -225,21 +225,41 @@ func makeVariableReferenceString(value varValue) string {
 var currentOutputName string
 var duplicateDelta int
 
+// Resumes a name search where the last one for the same base name ended. Reset wherever uuids is rebuilt, otherwise
+// it could skip names that are free again.
+var lastDuplicateOutputNames = map[string]string{}
+
+func outputNameTaken(name string) bool {
+	// Constants and import questions are named when parsed, so a generated name must not take one.
+	var _, isQuestion = questions[name]
+	if _, found := uuids[name]; found || isQuestion || variables[name].constant {
+		return true
+	}
+	if args.Using("import") {
+		for _, outputName := range uuids {
+			if outputName == name {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
 func checkDuplicateOutputName(name string) string {
 	if name != currentOutputName {
 		currentOutputName = name
 		duplicateDelta = 0
 	}
-	// Constants and import questions are named when parsed, so a generated name must not take one.
-	var _, isQuestion = questions[name]
-	if _, found := uuids[name]; found || isQuestion || variables[name].constant {
-		return checkDuplicateOutputName(duplicateOutputName())
-	} else if args.Using("import") {
-		for _, outputName := range uuids {
-			if outputName == currentOutputName {
-				return checkDuplicateOutputName(duplicateOutputName())
-			}
-		}
+
+	if lastName, found := lastDuplicateOutputNames[name]; found && outputNameTaken(name) {
+		currentOutputName = lastName
+	}
+	for outputNameTaken(currentOutputName) {
+		duplicateOutputName()
+	}
+	if currentOutputName != name {
+		lastDuplicateOutputNames[name] = currentOutputName
 	}
 
 	return currentOutputName

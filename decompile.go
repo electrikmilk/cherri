@@ -34,6 +34,7 @@ func decompile(b []byte) {
 
 	variables = make(map[string]varValue)
 	uuids = make(map[string]string)
+	lastDuplicateOutputNames = make(map[string]string)
 	questions = make(map[string]*question)
 	controlFlowGroups = make(map[int]controlFlowGroup)
 

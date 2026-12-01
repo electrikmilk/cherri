@@ -62,6 +62,7 @@ func resetShortcutGen() {
 	tokens = []token{}
 	menus = map[string][]varValue{}
 	uuids = map[string]string{}
+	lastDuplicateOutputNames = map[string]string{}
 	variables = map[string]varValue{}
 	questions = map[string]*question{}
 	noInput = map[string]any{}
@@ -82,6 +83,7 @@ func printShortcutGenDebug() {
 
 func generateActions() {
 	uuids = make(map[string]string)
+	lastDuplicateOutputNames = make(map[string]string)
 	for _, t := range tokens {
 		switch t.typeof {
 		case Variable, AddTo, SubFrom, MultiplyBy, DivideBy:
