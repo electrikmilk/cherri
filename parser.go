@@ -30,6 +30,7 @@ type controlFlowGroup struct {
 	groupType  tokenType
 	uuid       string
 	hasElse    bool // Shortcuts has nothing after the plain Otherwise of an if.
+	assignTo   string
 }
 
 var controlFlowGroups map[int]controlFlowGroup
@@ -991,7 +992,7 @@ func collectVariable(constant bool) {
 	case strings.Contains(lookAheadUntil('\n'), "="):
 		collectVariableModifier(constant, &varType)
 
-		if collectControlFlowOutput(&identifier, &constant) {
+		if collectControlFlowOutput(identifier, constant, varType) {
 			return
 		}
 
@@ -1059,31 +1060,75 @@ func collectVariableModifier(constant bool, varType *tokenType) {
 	skipInlineWhitespace()
 }
 
-func collectControlFlowOutput(identifier *string, constant *bool) (identified bool) {
-	var controlFlowOutput bool
-
+func collectControlFlowOutput(identifier string, constant bool, varType tokenType) bool {
 	switch {
 	case tokenAheadWithSpace(If):
-		collectConditionals(*identifier)
-		controlFlowOutput = true
+		collectConditionals(controlFlowOutputName(identifier, constant, varType, "If Result"))
 	case tokenAheadWithSpace(Menu):
-		collectMenu(*identifier)
-		controlFlowOutput = true
+		collectMenu(controlFlowOutputName(identifier, constant, varType, "Menu Result"))
 	case tokenAhead(Repeat):
-		collectRepeat(*identifier)
-		controlFlowOutput = true
+		collectRepeat(controlFlowOutputName(identifier, constant, varType, "Repeat Results"))
 	case tokenAhead(RepeatWithEach):
-		collectRepeatEach(*identifier)
-		controlFlowOutput = true
-	}
-	if controlFlowOutput {
-		if !*constant {
-			parserError("Control flow output must be a constant.")
-		}
-		return true
+		collectRepeatEach(controlFlowOutputName(identifier, constant, varType, "Repeat Results"))
+	default:
+		return false
 	}
 
-	return false
+	if !constant {
+		assignGroupOutput(identifier)
+	}
+
+	return true
+}
+
+// controlFlowOutputName names the group output after a constant. A variable is set from the output
+// when the group ends, so the output gets its own name.
+func controlFlowOutputName(identifier string, constant bool, varType tokenType, outputName string) string {
+	if constant {
+		return identifier
+	}
+	if varType != Variable {
+		parserError("Control flow output cannot be used with '+=', '-=', '*=' or '/='.")
+	}
+
+	return reserveOutputName(outputName)
+}
+
+// reserveOutputName registers the name right away so nested groups cannot take the same one.
+func reserveOutputName(name string) string {
+	var outputName = checkDuplicateReferenceName(name)
+	variables[outputName] = varValue{constant: true}
+
+	return outputName
+}
+
+func assignGroupOutput(identifier string) {
+	var group = controlFlowGroups[groupingIdx]
+	group.assignTo = identifier
+	controlFlowGroups[groupingIdx] = group
+}
+
+func assignControlFlowOutput(group controlFlowGroup) {
+	var output = varValue{
+		variableType: "Variable",
+		valueType:    Variable,
+		value:        group.identifier,
+		constant:     true,
+	}
+	tokens = append(tokens, token{
+		typeof:    Variable,
+		ident:     group.assignTo,
+		valueType: Variable,
+		value:     output,
+	})
+
+	if _, found := variables[group.assignTo]; !found {
+		variables[group.assignTo] = varValue{
+			variableType: "Variable",
+			valueType:    Variable,
+			value:        output,
+		}
+	}
 }
 
 func collectType(valueType *tokenType, value *any, until rune) {
@@ -1774,6 +1819,9 @@ func collectEndStatement() {
 		valueType: EndClosure,
 		value:     controlFlowGroup.identifier,
 	})
+	if controlFlowGroup.assignTo != "" {
+		assignControlFlowOutput(controlFlowGroup)
+	}
 	groupingIdx--
 	addNothing()
 }

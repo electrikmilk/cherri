@@ -71,4 +71,50 @@ if @fromMenuStr != "label" {
     mustOutput("❌ FAIL: menu-prefixed reference - got {@fromMenuStr}, expected 'label'", "❌ FAIL: menu-prefixed reference - got {@fromMenuStr}, expected 'label'")
 }
 
+@chosen = if @x > 3 {
+    text("big")
+} else {
+    text("small")
+}
+@chosenStr = "{@chosen}"
+if @chosenStr != "big" {
+    mustOutput("❌ FAIL: if output to variable - got {@chosenStr}, expected 'big'", "❌ FAIL: if output to variable - got {@chosenStr}, expected 'big'")
+}
+
+@label = "none"
+@label = if @x > 100 {
+    text("big")
+} else {
+    text("small")
+}
+@labelStr = "{@label}"
+if @labelStr != "small" {
+    mustOutput("❌ FAIL: if output reassigns variable - got {@labelStr}, expected 'small'", "❌ FAIL: if output reassigns variable - got {@labelStr}, expected 'small'")
+}
+
+@outer = if @x > 3 {
+    @inner = if @x > 4 {
+        text("inner yes")
+    } else {
+        text("inner no")
+    }
+    text("outer yes")
+} else {
+    text("outer no")
+}
+@outerStr = "{@outer}"
+@innerStr = "{@inner}"
+if @outerStr != "outer yes" {
+    mustOutput("❌ FAIL: nested output to variable (outer) - got {@outerStr}, expected 'outer yes'", "❌ FAIL: nested output to variable (outer) - got {@outerStr}, expected 'outer yes'")
+}
+if @innerStr != "inner yes" {
+    mustOutput("❌ FAIL: nested output to variable (inner) - got {@innerStr}, expected 'inner yes'", "❌ FAIL: nested output to variable (inner) - got {@innerStr}, expected 'inner yes'")
+}
+
+// repeat output to variable: compile-only (output format varies)
+@repeatedVar = repeat i for 2 {
+    text("r")
+}
+show("{@repeatedVar}")
+
 show("✅ All tests passed")
