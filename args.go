@@ -142,6 +142,12 @@ func init() {
 		DefaultValue: "",
 		ExpectsValue: true,
 	})
+	args.Register(args.Argument{
+		Name:         "city",
+		Description:  "Search for world clock cities.",
+		DefaultValue: "",
+		ExpectsValue: true,
+	})
 
 	for _, actionCat := range actionIncludes {
 		actionCategories = append(actionCategories, actionCat)

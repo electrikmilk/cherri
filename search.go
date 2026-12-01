@@ -147,6 +147,31 @@ func glyphsSearch() {
 	}
 }
 
+func handleCitySearch() {
+	buildWorldClockCities()
+	var search = args.Value("city")
+	var cities = slices.Sorted(maps.Keys(worldClockCities))
+	if search == "" {
+		fmt.Println(strings.Join(cities, "\n"))
+		return
+	}
+
+	var searchResults strings.Builder
+	for _, city := range cities {
+		var matched, result = matchString(&city, &search)
+		if matched {
+			searchResults.WriteString(fmt.Sprintf("- %s\n", result))
+		}
+	}
+	if searchResults.Len() == 0 {
+		fmt.Println(ansi(fmt.Sprintf("\nNo world clock city matches '%s'.", search), red))
+		return
+	}
+
+	fmt.Println(ansi("\nThe closest cities are:", yellow, italic, bold))
+	fmt.Println(searchResults.String())
+}
+
 func matchString(subject *string, search *string) (matched bool, result string) {
 	if *subject == *search {
 		result = ansi(*subject, red)

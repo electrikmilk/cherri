@@ -115,6 +115,11 @@ func main() {
 		os.Exit(0)
 	}
 
+	if args.Using("city") {
+		handleCitySearch()
+		os.Exit(0)
+	}
+
 	printLogo()
 	printVersion()
 	fmt.Print("\n")
