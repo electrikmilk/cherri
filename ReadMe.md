@@ -30,7 +30,7 @@ The primary goal is to make it practical to create large Shortcut projects (with
 
 #### Maintainability
 
-- 🖥️ Laptop/Desktop-based development (CLI, [VSCode extension](https://marketplace.visualstudio.com/items?itemName=electrikmilk.cherri-vscode-extension), [macOS app](https://github.com/electrikmilk/cherri-macos-app)
+- 🖥️ Laptop/Desktop-based development (CLI, [VSCode extension](https://marketplace.visualstudio.com/items?itemName=electrikmilk.cherri-vscode-extension), [macOS app](https://github.com/electrikmilk/cherri-macos-app))
 - 🐞 Natural translation to Shortcut actions as much as possible to make debugging easier
 - #️⃣ Include files within others for large Shortcut projects
 - 🔄 Define functions to run within their own scope at the top of your Shortcut to reduce duplicate actions
