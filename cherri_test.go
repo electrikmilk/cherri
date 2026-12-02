@@ -199,7 +199,6 @@ var roundTripGaps = map[string]string{
 	"math":                "Illegal character '…'",
 	"arrays":              "Undefined reference 'lastItemReference'",
 	"dictionary":          "Illegal character 'k'",
-	"qty-color":           "Expected item key",
 }
 
 // roundTripNothingIdentifier is left out of the compared actions, as the compiler adds a Nothing action after
