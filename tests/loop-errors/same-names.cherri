@@ -1,0 +1,4 @@
+@letters = list("a", "b")
+for letter, letter in @letters {
+    show("{letter}")
+}

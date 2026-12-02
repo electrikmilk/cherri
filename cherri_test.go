@@ -397,3 +397,11 @@ func TestLoopVariableOutOfScope(t *testing.T) {
 		t.Fatalf("missing error line in output:\n%s", output)
 	}
 }
+
+func TestLoopVariablesNeedDifferentNames(t *testing.T) {
+	var output = compileInSubprocess(t, "tests/loop-errors/same-names.cherri")
+
+	if !strings.Contains(output, "Error: The item and index of a for loop need different names, got 'letter' for both (2:") {
+		t.Fatalf("missing error line in output:\n%s", output)
+	}
+}

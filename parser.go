@@ -31,8 +31,8 @@ type controlFlowGroup struct {
 	uuid       string
 	hasElse    bool // Shortcuts has nothing after the plain Otherwise of an if.
 	assignTo   string
-	// loopVariable is the variable a repeat or for declares, which can only be used inside the loop.
-	loopVariable string
+	// loopVariables are the variables a repeat or for declares, which can only be used inside the loop.
+	loopVariables []string
 }
 
 var controlFlowGroups map[int]controlFlowGroup
@@ -1518,6 +1518,16 @@ func collectRepeatEach(identifier string) {
 	}
 	var repeatItemIdentifier = collectIdentifier()
 
+	var repeatIndexIdentifier string
+	if char == ',' {
+		advance()
+		skipInlineWhitespace()
+		repeatIndexIdentifier = collectIdentifier()
+		if repeatIndexIdentifier == repeatItemIdentifier && repeatIndexIdentifier != "_" {
+			parserError(fmt.Sprintf("The item and index of a for loop need different names, got '%s' for both", repeatIndexIdentifier))
+		}
+	}
+
 	advance()
 	if !tokenAhead(In) {
 		parserError(fmt.Sprintf("Expected `in`, got: %c", char))
@@ -1543,6 +1553,13 @@ func collectRepeatEach(identifier string) {
 		value:     iterableValue,
 	})
 	declareLoopVariable(repeatItemIdentifier, String, fmt.Sprintf("Repeat Item%s", index))
+	if repeatIndexIdentifier != "" {
+		var indexSuffix string
+		if repeatIndexDepth > 1 {
+			indexSuffix = fmt.Sprintf(" %d", repeatIndexDepth)
+		}
+		declareLoopVariable(repeatIndexIdentifier, Integer, fmt.Sprintf("Repeat Index%s", indexSuffix))
+	}
 
 	repeatItemIndex++
 	repeatIndexDepth++
@@ -1574,7 +1591,7 @@ func declareLoopVariable(identifier string, valueType tokenType, displayName str
 	activeLoopVariables[identifier] = true
 
 	var group = controlFlowGroups[groupingIdx]
-	group.loopVariable = identifier
+	group.loopVariables = append(group.loopVariables, identifier)
 	controlFlowGroups[groupingIdx] = group
 }
 
@@ -1837,7 +1854,9 @@ func collectEndStatement() {
 	}
 
 	var controlFlowGroup = controlFlowGroups[groupingIdx]
-	delete(activeLoopVariables, controlFlowGroup.loopVariable)
+	for _, loopVariable := range controlFlowGroup.loopVariables {
+		delete(activeLoopVariables, loopVariable)
+	}
 	if controlFlowGroup.groupType == Repeat || controlFlowGroup.groupType == RepeatWithEach {
 		if controlFlowGroup.groupType == RepeatWithEach {
 			repeatItemIndex--

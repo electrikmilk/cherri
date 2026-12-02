@@ -1,0 +1,86 @@
+// Loop variables are the variables Shortcuts gives each loop, referenced directly by name. A repeat and a for both
+// make a Repeat Index, so nesting numbers it across both, and only a for makes a Repeat Item.
+
+// a for with an index
+@letters = list("a", "b", "c")
+@indexTotal = 0
+@lastLetter = ""
+for letter, position in @letters {
+    @indexTotal += position
+    @lastLetter = "{letter}"
+}
+if @indexTotal != 6 {
+    mustOutput("❌ FAIL: for index - got {@indexTotal}, expected '6'", "❌ FAIL: for index - got {@indexTotal}, expected '6'")
+}
+if @lastLetter != "c" {
+    mustOutput("❌ FAIL: for item - got {@lastLetter}, expected 'c'", "❌ FAIL: for item - got {@lastLetter}, expected 'c'")
+}
+
+// a repeat in a for: the repeat is Repeat Index 2, so the indexes do not mix
+@forIndexTotal = 0
+@repeatIndexTotal = 0
+for forLetter, forPosition in @letters {
+    repeat repeatPosition for 2 {
+        @forIndexTotal += forPosition
+        @repeatIndexTotal += repeatPosition
+    }
+}
+if @forIndexTotal != 12 {
+    mustOutput("❌ FAIL: for index around a repeat - got {@forIndexTotal}, expected '12'", "❌ FAIL: for index around a repeat - got {@forIndexTotal}, expected '12'")
+}
+if @repeatIndexTotal != 9 {
+    mustOutput("❌ FAIL: repeat index in a for - got {@repeatIndexTotal}, expected '9'", "❌ FAIL: repeat index in a for - got {@repeatIndexTotal}, expected '9'")
+}
+
+// a for in a repeat: the for index is Repeat Index 2, and its item is the first Repeat Item
+@outerRepeatTotal = 0
+@innerForTotal = 0
+repeat outerRepeat for 2 {
+    for innerLetter, innerPosition in @letters {
+        @outerRepeatTotal += outerRepeat
+        @innerForTotal += innerPosition
+    }
+}
+if @outerRepeatTotal != 9 {
+    mustOutput("❌ FAIL: repeat index around a for - got {@outerRepeatTotal}, expected '9'", "❌ FAIL: repeat index around a for - got {@outerRepeatTotal}, expected '9'")
+}
+if @innerForTotal != 12 {
+    mustOutput("❌ FAIL: for index in a repeat - got {@innerForTotal}, expected '12'", "❌ FAIL: for index in a repeat - got {@innerForTotal}, expected '12'")
+}
+
+// a for, a repeat and a for: the items count only the for loops, the indexes count all three
+@pairs = list("p", "q")
+@quad = list("w", "x", "y", "z")
+@firstIndexTotal = 0
+@secondIndexTotal = 0
+@thirdIndexTotal = 0
+@firstItem = ""
+@secondItem = ""
+for firstLoopItem, firstLoopIndex in @pairs {
+    repeat secondLoopIndex for 3 {
+        for thirdLoopItem, thirdLoopIndex in @quad {
+            @firstIndexTotal += firstLoopIndex
+            @secondIndexTotal += secondLoopIndex
+            @thirdIndexTotal += thirdLoopIndex
+            @firstItem = "{firstLoopItem}"
+            @secondItem = "{thirdLoopItem}"
+        }
+    }
+}
+if @firstIndexTotal != 36 {
+    mustOutput("❌ FAIL: first of three indexes - got {@firstIndexTotal}, expected '36'", "❌ FAIL: first of three indexes - got {@firstIndexTotal}, expected '36'")
+}
+if @secondIndexTotal != 48 {
+    mustOutput("❌ FAIL: second of three indexes - got {@secondIndexTotal}, expected '48'", "❌ FAIL: second of three indexes - got {@secondIndexTotal}, expected '48'")
+}
+if @thirdIndexTotal != 60 {
+    mustOutput("❌ FAIL: third of three indexes - got {@thirdIndexTotal}, expected '60'", "❌ FAIL: third of three indexes - got {@thirdIndexTotal}, expected '60'")
+}
+if @firstItem != "q" {
+    mustOutput("❌ FAIL: first of two items - got {@firstItem}, expected 'q'", "❌ FAIL: first of two items - got {@firstItem}, expected 'q'")
+}
+if @secondItem != "z" {
+    mustOutput("❌ FAIL: second of two items - got {@secondItem}, expected 'z'", "❌ FAIL: second of two items - got {@secondItem}, expected 'z'")
+}
+
+show("✅ All tests passed")
