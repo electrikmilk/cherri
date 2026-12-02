@@ -195,6 +195,19 @@ var actions = map[string]*actionDefinition{
 		},
 	},
 	"labelFile": {
+		decomp: func(action *ShortcutAction) (arguments []string) {
+			arguments = append(arguments, decompValue(action.WFWorkflowActionParameters["WFInput"]))
+
+			var colorNumber, _ = action.WFWorkflowActionParameters["WFLabelColorNumber"].(uint64)
+			for color, number := range fileLabelsMap {
+				if uint64(number) == colorNumber {
+					return append(arguments, decompValue(color))
+				}
+			}
+			decompError("Unknown file label color", action)
+
+			return
+		},
 		appendParamsFunc: func(args []actionArgument) map[string]any {
 			if len(args) == 0 {
 				return map[string]any{}
