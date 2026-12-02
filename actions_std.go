@@ -1421,21 +1421,26 @@ func decompAppAction(key string, action *ShortcutAction) (arguments []string) {
 	case string:
 		return append(arguments, decompValue(typed))
 	case map[string]interface{}:
-		for k, bundle := range typed {
-			if k == "BundleIdentifier" {
-				arguments = append(arguments, fmt.Sprintf("\"%s\"", bundle))
-			}
-		}
+		arguments = append(arguments, decompApp(typed))
 	case []interface{}:
 		for _, app := range typed {
-			var bundleIdentifer = app.(map[string]interface{})["BundleIdentifier"]
-			arguments = append(arguments, fmt.Sprintf("\"%s\"", bundleIdentifer))
+			arguments = append(arguments, decompApp(app))
 		}
 	default:
 		decompError("Unknown app value type", action)
 	}
 
 	return
+}
+
+// decompApp writes an app as its bundle identifier, or as the variable that holds it.
+func decompApp(app any) string {
+	var appMap, isMap = app.(map[string]interface{})
+	if bundleIdentifier, hasBundleIdentifier := appMap["BundleIdentifier"]; isMap && hasBundleIdentifier {
+		return fmt.Sprintf("\"%s\"", bundleIdentifier)
+	}
+
+	return decompValue(app)
 }
 
 func decompInfiniteURLAction(action *ShortcutAction) (arguments []string) {
