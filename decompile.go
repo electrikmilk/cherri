@@ -1270,41 +1270,52 @@ func decompValueObject(value map[string]interface{}) string {
 		return decompDictionaryValue(items)
 	}
 
-	switch value["Type"] {
-	case "Variable":
-		if _, found := value["VariableName"]; found {
-			return variableReference(value["VariableName"].(string))
-		}
+	var valueType, isReference = value["Type"].(string)
+	if !isReference {
+		return decompObjectValue(value)
+	}
 
-		var variableValue = value["Variable"].(map[string]interface{})
-		return decompValue(variableValue["Value"])
-	case "ActionOutput":
-		if _, found := value["OutputUUID"]; found {
-			var outputName = uuids[value["OutputUUID"].(string)]
-			sanitizeIdentifier(&outputName)
-
-			if value["Aggrandizements"] == nil {
-				return outputName
-			}
-		}
-		break
+	switch valueType {
 	case "Ask":
 		if value["Prompt"] == nil {
 			return Ask
 		}
 
 		return fmt.Sprintf("Ask: \"%s\"", value["Prompt"])
-	case globals[ShortcutInput].variableType:
-		return ShortcutInput
-	}
-
-	if valueType, isString := value["Type"].(string); isString && value["Aggrandizements"] == nil {
-		if name, isGlobal := globalNameByType(valueType); isGlobal {
-			return name
+	case "Variable":
+		if _, found := value["VariableName"]; !found {
+			var variableValue = value["Variable"].(map[string]interface{})
+			return decompValue(variableValue["Value"])
 		}
 	}
 
-	return decompObjectValue(value)
+	var reference Value
+	mapToStruct(value, &reference)
+
+	return decompReference(reference)
+}
+
+// decompReference is the reverse of referenceValue: it writes the variable, output or global a reference points to,
+// with the key, property or coercion it reads.
+func decompReference(reference Value) string {
+	var name string
+	if reference.Type == "Variable" {
+		name = variableReference(reference.VariableName)
+	} else if global, isGlobal := globalNameByType(reference.Type); isGlobal {
+		name = global
+	} else {
+		name = reference.VariableName
+		if outputName, isOutput := uuids[reference.OutputUUID]; isOutput {
+			name = outputName
+		}
+		sanitizeIdentifier(&name)
+	}
+
+	if len(reference.Aggrandizements) != 0 {
+		decompAggrandizements(&name, reference.Aggrandizements)
+	}
+
+	return name
 }
 
 func globalNameByType(variableType string) (name string, found bool) {
@@ -1336,14 +1347,6 @@ func decompObjectValue(valueObj any) string {
 		attachmentString = value["string"].(string)
 	}
 
-	if value["Aggrandizements"] != nil {
-		attachmentString = ObjectReplaceCharStr
-		decompAttachmentString(&attachmentString, map[string]any{
-			"{0, 1}": value,
-		})
-		attachmentString = strings.Trim(attachmentString, "\"{}")
-	}
-
 	if attachments, found := value["attachmentsByRange"]; found {
 		decompAttachmentString(&attachmentString, attachments.(map[string]interface{}))
 	}
@@ -1366,27 +1369,7 @@ func decompAttachmentString(attachmentString *string, attachments map[string]int
 		var attachment Value
 		mapToStruct(a, &attachment)
 
-		var variableName = attachment.VariableName
-		if _, uuid := uuids[attachment.OutputUUID]; uuid {
-			variableName = uuids[attachment.OutputUUID]
-		}
-		sanitizeIdentifier(&variableName)
-		if variableName == "" && attachment.Type == globals[ShortcutInput].variableType {
-			variableName = ShortcutInput
-		}
-		if attachment.Type != "Variable" {
-			if name, isGlobal := globalNameByType(attachment.Type); isGlobal {
-				variableName = name
-			}
-		} else {
-			variableName = variableReference(attachment.VariableName)
-		}
-
-		if len(attachment.Aggrandizements) != 0 {
-			decompAggrandizements(&variableName, attachment.Aggrandizements)
-		}
-
-		references[position] = fmt.Sprintf("{%s}", variableName)
+		references[position] = fmt.Sprintf("{%s}", decompReference(attachment))
 	}
 
 	var text strings.Builder
