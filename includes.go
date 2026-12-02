@@ -72,11 +72,7 @@ func handleIncludes() {
 func parseIncludes() {
 	for char != -1 {
 		switch {
-		case char == '"':
-			collectString()
-			advanceUntil('\n')
-		case commentAhead():
-			collectComment()
+		case skipStringOrComment():
 		case tokenAhead(Include):
 			var includeLineIdx = lineIdx
 			var includeLineStart = idx - lineCharIdx

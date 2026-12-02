@@ -22,4 +22,14 @@ if @treeUp != "up" {
     alert("❌ FAIL: up.cherri - got {@treeUp}, expected 'up'")
 }
 
+// the text of a raw string is not a definition, even on lines of its own
+comment('#include \'nope.cherri\'')
+comment('
+#include \'nope.cherri\'
+#import \'nope\'
+action \'nope\' nope()
+function nope() {
+}
+')
+
 show("✅ All tests passed")

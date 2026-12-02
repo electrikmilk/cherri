@@ -62,11 +62,7 @@ func parseImports() {
 	pasteables = make(map[string]string)
 	for char != -1 {
 		switch {
-		case char == '"':
-			collectString()
-			advanceUntil('\n')
-		case commentAhead():
-			collectComment()
+		case skipStringOrComment():
 		case startOfLineTokenAhead(Import):
 			var importPath = collectImport()
 			importActions(importPath)

@@ -18,6 +18,10 @@ if @clipStr != "cherri-test" {
 copy this value to the clipboard,
 paste it somewhere else later.
 */
+comment('
+copy this value to the clipboard,
+paste it somewhere else later.
+')
 // remember to copy this, then paste it
 @decoyText = "tap to copy or paste"
 if @decoyText != "tap to copy or paste" {

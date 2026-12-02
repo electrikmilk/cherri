@@ -29,11 +29,7 @@ func parseCopyPastes() {
 	pasteables = make(map[string]string)
 	for char != -1 {
 		switch {
-		case char == '"':
-			collectString()
-			advanceUntil('\n')
-		case commentAhead():
-			collectComment()
+		case skipStringOrComment():
 		case startingTokenAheadWithSpace(Copy):
 			advance()
 			collectCopy()

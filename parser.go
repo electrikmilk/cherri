@@ -2239,6 +2239,25 @@ func commentAhead() bool {
 	return isChar('/') && (nextChar == '/' || nextChar == '*')
 }
 
+// skipStringOrComment skips the string, raw string or comment at the cursor and reports whether it did. The pre-parse
+// loops use it so the definitions they look for are not found inside of one.
+func skipStringOrComment() bool {
+	switch {
+	case char == '"':
+		advance()
+		collectString()
+	case char == '\'':
+		advance()
+		collectRawString()
+	case commentAhead():
+		collectComment()
+	default:
+		return false
+	}
+
+	return true
+}
+
 // commentStartAhead reports whether a comment starts offset characters ahead without advancing.
 func commentStartAhead(offset int) bool {
 	return next(offset) == '/' && (next(offset+1) == '/' || next(offset+1) == '*')

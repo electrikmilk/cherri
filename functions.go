@@ -72,8 +72,7 @@ func parseFunctions() {
 	functions = make(map[string]*function)
 	for char != -1 {
 		switch {
-		case commentAhead():
-			collectComment()
+		case skipStringOrComment():
 		case startOfLineTokenAhead(Function):
 			advance()
 			collectFunctionDefinition()
