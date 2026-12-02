@@ -309,28 +309,43 @@ type actionValue struct {
 
 var identifierMap map[string][]actionValue
 
-// mapSplitActions creates a map of actions that have been split into a few actions to reduce the number of arguments.
+// actionIdentifiers returns the plist identifiers the action defined as call is written as.
+func actionIdentifiers(call string, definition *actionDefinition) []string {
+	var identifier = strings.ToLower(call)
+	if definition.identifier != "" {
+		identifier = definition.identifier
+	}
+	var appIdentifier = "is.workflow.actions"
+	if definition.appIdentifier != "" {
+		appIdentifier = definition.appIdentifier
+	}
+
+	var identifiers = []string{fmt.Sprintf("%s.%s", appIdentifier, identifier)}
+	if definition.overrideIdentifier != "" {
+		identifiers = append(identifiers, definition.overrideIdentifier)
+	}
+
+	return identifiers
+}
+
+// mapSplitActions creates a map by plist identifier of actions that have been split into a few actions to reduce the
+// number of arguments.
 func mapSplitActions() {
 	if identifierMap == nil {
 		identifierMap = make(map[string][]actionValue)
 	}
-	for identifier, action := range actions {
-		var ident = action.identifier
-		if action.identifier == "" {
-			ident = identifier
-		}
-
-		ident = strings.ToLower(ident)
-
+	for call, action := range actions {
 		var splitActionValue = actionValue{
-			identifier: identifier,
+			identifier: call,
 			definition: action,
 		}
-		if identifierMap[ident] != nil && slices.Contains(identifierMap[ident], splitActionValue) {
-			continue
-		}
+		for _, identifier := range actionIdentifiers(call, action) {
+			if slices.Contains(identifierMap[identifier], splitActionValue) {
+				continue
+			}
 
-		identifierMap[ident] = append(identifierMap[ident], splitActionValue)
+			identifierMap[identifier] = append(identifierMap[identifier], splitActionValue)
+		}
 	}
 	for identifier, actions := range identifierMap {
 		if len(actions) < 2 {
@@ -1642,23 +1657,14 @@ func processRawParameters(params map[string]any) map[string]any {
 
 func matchAction(action *ShortcutAction) (name string, definition actionDefinition) {
 	for call, def := range actions {
-		var identifier = strings.ToLower(call)
-		if def.identifier != "" {
-			identifier = def.identifier
-		}
-		var appIdentifier = "is.workflow.actions"
-		if def.appIdentifier != "" {
-			appIdentifier = def.appIdentifier
-		}
-		var actionIdentifier = fmt.Sprintf("%s.%s", appIdentifier, identifier)
-		if actionIdentifier != action.WFWorkflowActionIdentifier && def.overrideIdentifier != action.WFWorkflowActionIdentifier {
+		if !slices.Contains(actionIdentifiers(call, def), action.WFWorkflowActionIdentifier) {
 			continue
 		}
 
 		definition = *def
 		name = call
 
-		if splitActions, found := identifierMap[identifier]; found {
+		if splitActions, found := identifierMap[action.WFWorkflowActionIdentifier]; found {
 			matchSplitAction(&splitActions, action.WFWorkflowActionParameters, &name, &definition)
 			if name != "run" && name != "runSelf" {
 				return
@@ -1693,13 +1699,11 @@ func matchSplitAction(splitActions *[]actionValue, parameters map[string]any, id
 		fmt.Println("parameters", parameters)
 	}
 
-	var defaultAction, hasDefaultAction = getDefaultAction(splitActions)
-	if hasDefaultAction {
-		*identifier = defaultAction.identifier
-		*definition = *defaultAction.definition
-		if args.Using("debug") {
-			fmt.Println("has default action", defaultAction.identifier)
-		}
+	var defaultAction = getDefaultAction(splitActions)
+	*identifier = defaultAction.identifier
+	*definition = *defaultAction.definition
+	if args.Using("debug") {
+		fmt.Println("default action", defaultAction.identifier)
 	}
 
 	var matches = getSplitActionMatches(splitActions, parameters)
@@ -1862,17 +1866,20 @@ func glueToChar(glue string) string {
 	}
 }
 
-// getDefaultAction gets the default action from a slice of split actions.
-func getDefaultAction(splitActions *[]actionValue) (action actionValue, found bool) {
+// getDefaultAction gets the action to write when none of the split actions match better. That is the one marked default,
+// or else the one that sets the fewest fixed parameters, so the choice does not depend on the order actions are read.
+func getDefaultAction(splitActions *[]actionValue) actionValue {
+	var plainest = (*splitActions)[0]
 	for _, splitAction := range *splitActions {
 		if splitAction.definition.defaultAction {
-			action = splitAction
-			found = true
-			return
+			return splitAction
+		}
+		if len(splitAction.definition.appendParams) < len(plainest.definition.appendParams) {
+			plainest = splitAction
 		}
 	}
 
-	return
+	return plainest
 }
 
 func printDecompDebug() {
