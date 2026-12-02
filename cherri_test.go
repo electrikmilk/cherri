@@ -188,7 +188,6 @@ var roundTripGaps = map[string]string{
 	"calendar":            "Expected item key",
 	"device":              "Missing required 1st argument 'appID'",
 	"documents":           "labelFile() has no decomp hook for its color",
-	"getas-typecast":      "Too many arguments",
 	"location":            "Invalid value of dictionary for text argument 'location'",
 	"mac":                 "Invalid value 'A to Z' for argument 'orderBy'",
 	"nil":                 "repeat with a nil count is written with no count",
