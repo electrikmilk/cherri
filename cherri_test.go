@@ -195,7 +195,6 @@ var roundTripGaps = map[string]string{
 	"numbers":             "Undefined reference 'Expression4'",
 	"date-comparisons":    "Invalid conditional 1000",
 	"control-flow-output": "Missing required 1st argument 'input'",
-	"globals":             "Value expected",
 	"ask-prompts":         "functions are not decompiled",
 	"block-comments":      "functions are not decompiled",
 	"standard":            "functions are not decompiled",
