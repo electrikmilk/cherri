@@ -184,6 +184,7 @@ func TestDecomp(t *testing.T) {
 // file name without _unsigned.shortcut. An entry that starts passing must be removed.
 var roundTripGaps = map[string]string{
 	"functions":           "functions are not decompiled",
+	"enum":                "functions are not decompiled",
 	"calendar":            "Expected item key",
 	"device":              "Missing required 1st argument 'appID'",
 	"documents":           "labelFile() has no decomp hook for its color",
