@@ -138,4 +138,15 @@ if @reuseOuter != 4 {
     mustOutput("❌ FAIL: loop variable reused at another depth, outer - got {@reuseOuter}, expected '4'", "❌ FAIL: loop variable reused at another depth, outer - got {@reuseOuter}, expected '4'")
 }
 
+// both loops make a Repeat Index, so a repeat in a for is numbered after it
+@repeatInFor = 0
+for forItem in @items {
+    repeat r for 2 {
+        @repeatInFor = r
+    }
+}
+if @repeatInFor != 2 {
+    mustOutput("❌ FAIL: repeat in for index - got {@repeatInFor}, expected '2'", "❌ FAIL: repeat in for index - got {@repeatInFor}, expected '2'")
+}
+
 show("✅ All tests passed")

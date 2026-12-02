@@ -1459,6 +1459,8 @@ func collectEncodedReference() {
 	references[identifier] = ref
 }
 
+// repeatItemIndex numbers Repeat Item after the for loops that are open. Both loops make a Repeat Index, so
+// repeatIndexDepth numbers it after the repeat and for loops that are open.
 var repeatItemIndex = 1
 var repeatIndexDepth = 1
 
@@ -1543,6 +1545,7 @@ func collectRepeatEach(identifier string) {
 	declareLoopVariable(repeatItemIdentifier, String, fmt.Sprintf("Repeat Item%s", index))
 
 	repeatItemIndex++
+	repeatIndexDepth++
 }
 
 // declareLoopVariable makes the variable a loop declares available inside the loop. It is the variable Shortcuts gives
@@ -1838,9 +1841,8 @@ func collectEndStatement() {
 	if controlFlowGroup.groupType == Repeat || controlFlowGroup.groupType == RepeatWithEach {
 		if controlFlowGroup.groupType == RepeatWithEach {
 			repeatItemIndex--
-		} else {
-			repeatIndexDepth--
 		}
+		repeatIndexDepth--
 		reachable()
 	}
 
