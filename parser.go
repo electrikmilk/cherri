@@ -1459,10 +1459,9 @@ func collectEncodedReference() {
 	references[identifier] = ref
 }
 
-// repeatItemIndex numbers Repeat Item after the for loops that are open. Both loops make a Repeat Index, so
-// repeatIndexDepth numbers it after the repeat and for loops that are open.
-var repeatItemIndex = 1
-var repeatIndexDepth = 1
+// loopDepth numbers the variables of a loop after the repeat and for loops that are open. Shortcuts names them
+// Repeat Index and Repeat Item, followed by the depth if the loop is nested, whichever loops it is nested in.
+var loopDepth = 1
 
 // activeLoopVariables are the variables of the loops that are open at the current position.
 var activeLoopVariables = map[string]bool{}
@@ -1472,8 +1471,8 @@ func collectRepeat(identifier string) {
 	var group = groupStatement(Repeat, &identifier)
 
 	var index string
-	if repeatIndexDepth > 1 {
-		index = fmt.Sprintf(" %d", repeatIndexDepth)
+	if loopDepth > 1 {
+		index = fmt.Sprintf(" %d", loopDepth)
 	}
 	var repeatIndexIdentifier = collectIdentifier()
 
@@ -1505,7 +1504,7 @@ func collectRepeat(identifier string) {
 	})
 	declareLoopVariable(repeatIndexIdentifier, Integer, fmt.Sprintf("Repeat Index%s", index))
 
-	repeatIndexDepth++
+	loopDepth++
 }
 
 func collectRepeatEach(identifier string) {
@@ -1513,8 +1512,8 @@ func collectRepeatEach(identifier string) {
 	var group = groupStatement(RepeatWithEach, &identifier)
 
 	var index string
-	if repeatItemIndex > 1 {
-		index = fmt.Sprintf(" %d", repeatItemIndex)
+	if loopDepth > 1 {
+		index = fmt.Sprintf(" %d", loopDepth)
 	}
 	var repeatItemIdentifier = collectIdentifier()
 
@@ -1554,15 +1553,10 @@ func collectRepeatEach(identifier string) {
 	})
 	declareLoopVariable(repeatItemIdentifier, String, fmt.Sprintf("Repeat Item%s", index))
 	if repeatIndexIdentifier != "" {
-		var indexSuffix string
-		if repeatIndexDepth > 1 {
-			indexSuffix = fmt.Sprintf(" %d", repeatIndexDepth)
-		}
-		declareLoopVariable(repeatIndexIdentifier, Integer, fmt.Sprintf("Repeat Index%s", indexSuffix))
+		declareLoopVariable(repeatIndexIdentifier, Integer, fmt.Sprintf("Repeat Index%s", index))
 	}
 
-	repeatItemIndex++
-	repeatIndexDepth++
+	loopDepth++
 }
 
 // declareLoopVariable makes the variable a loop declares available inside the loop. It is the variable Shortcuts gives
@@ -1858,10 +1852,7 @@ func collectEndStatement() {
 		delete(activeLoopVariables, loopVariable)
 	}
 	if controlFlowGroup.groupType == Repeat || controlFlowGroup.groupType == RepeatWithEach {
-		if controlFlowGroup.groupType == RepeatWithEach {
-			repeatItemIndex--
-		}
-		repeatIndexDepth--
+		loopDepth--
 		reachable()
 	}
 

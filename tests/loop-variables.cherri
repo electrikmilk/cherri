@@ -1,5 +1,6 @@
 // Loop variables are the variables Shortcuts gives each loop, referenced directly by name. A repeat and a for both
-// make a Repeat Index, so nesting numbers it across both, and only a for makes a Repeat Item.
+// make a Repeat Index and a for also makes a Repeat Item. Both are numbered after how deeply the loop is nested in
+// loops of either kind, so the item of a for in a repeat in a for is Repeat Item 3.
 
 // a for with an index
 @letters = list("a", "b", "c")
@@ -32,13 +33,15 @@ if @repeatIndexTotal != 9 {
     mustOutput("❌ FAIL: repeat index in a for - got {@repeatIndexTotal}, expected '9'", "❌ FAIL: repeat index in a for - got {@repeatIndexTotal}, expected '9'")
 }
 
-// a for in a repeat: the for index is Repeat Index 2, and its item is the first Repeat Item
+// a for in a repeat: the for index and its item are Repeat Index 2 and Repeat Item 2
 @outerRepeatTotal = 0
 @innerForTotal = 0
+@innerForLast = ""
 repeat outerRepeat for 2 {
     for innerLetter, innerPosition in @letters {
         @outerRepeatTotal += outerRepeat
         @innerForTotal += innerPosition
+        @innerForLast = "{innerLetter}"
     }
 }
 if @outerRepeatTotal != 9 {
@@ -47,8 +50,11 @@ if @outerRepeatTotal != 9 {
 if @innerForTotal != 12 {
     mustOutput("❌ FAIL: for index in a repeat - got {@innerForTotal}, expected '12'", "❌ FAIL: for index in a repeat - got {@innerForTotal}, expected '12'")
 }
+if @innerForLast != "c" {
+    mustOutput("❌ FAIL: for item in a repeat - got {@innerForLast}, expected 'c'", "❌ FAIL: for item in a repeat - got {@innerForLast}, expected 'c'")
+}
 
-// a for, a repeat and a for: the items count only the for loops, the indexes count all three
+// a for, a repeat and a for: the second item and the third index are numbered after all three loops
 @pairs = list("p", "q")
 @quad = list("w", "x", "y", "z")
 @firstIndexTotal = 0

@@ -330,8 +330,7 @@ func resetParser() {
 	usedEnums = nil
 	usingFunctions = false
 	currentCategory = ""
-	repeatItemIndex = 1
-	repeatIndexDepth = 1
+	loopDepth = 1
 }
 
 // TestCompileSubprocess is the body for compileInSubprocess, since parserError exits the process.
