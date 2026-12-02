@@ -1260,6 +1260,12 @@ func decompValueObject(value map[string]interface{}) string {
 	if len(value) == 0 {
 		return "nil"
 	}
+	if value["WFSerializationType"] == "WFQuantityFieldValue" {
+		return decompQuantity(value)
+	}
+	if _, isColor := value["WFColorRepresentationType"]; isColor {
+		return decompColor(value)
+	}
 
 	if v, found := value["Value"]; found {
 		if nested, isMap := v.(map[string]interface{}); isMap {
@@ -1297,6 +1303,39 @@ func decompValueObject(value map[string]interface{}) string {
 	mapToStruct(value, &reference)
 
 	return decompReference(reference)
+}
+
+func decompQuantity(quantity map[string]interface{}) string {
+	var fields, _ = quantity["Value"].(map[string]interface{})
+	// The magnitude is stored as text, but written as a number.
+	var magnitude = decompValue(fields["Magnitude"])
+	if text, isText := fields["Magnitude"].(string); isText {
+		magnitude = text
+	}
+
+	return fmt.Sprintf("qty(%s, %s)", magnitude, decompValue(fields["Unit"]))
+}
+
+func decompColor(color map[string]interface{}) string {
+	var components []string
+	for _, component := range []string{"redComponent", "greenComponent", "blueComponent", "alphaComponent"} {
+		components = append(components, decompColorComponent(color[component]))
+	}
+
+	return fmt.Sprintf("color(%s)", strings.Join(components, ", "))
+}
+
+// decompColorComponent writes a component as a float. Shortcuts leaves out a component that is zero and stores a whole
+// one as an integer.
+func decompColorComponent(component any) string {
+	switch typed := component.(type) {
+	case nil:
+		return "0.0"
+	case uint64:
+		return decompValue(float64(typed))
+	}
+
+	return decompValue(component)
 }
 
 // decompReference is the reverse of referenceValue: it writes the variable, output or global a reference points to,
