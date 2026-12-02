@@ -36,7 +36,7 @@ var fileLabelsMap = map[string]int{
 var actions = map[string]*actionDefinition{
 	"createAlarm": {
 		check: func(args []actionArgument, _ *actionDefinition) {
-			if len(args) < 4 {
+			if len(args) < 4 || args[3].valueType == Nil {
 				return
 			}
 
@@ -48,7 +48,7 @@ var actions = map[string]*actionDefinition{
 			}
 		},
 		appendParamsFunc: func(args []actionArgument) (params map[string]any) {
-			if len(args) < 4 {
+			if len(args) < 4 || args[3].valueType == Nil {
 				return
 			}
 
