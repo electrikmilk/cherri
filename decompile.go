@@ -532,6 +532,11 @@ func decompileActions() {
 		case "is.workflow.actions.dictionary":
 			decompDictionary(&action)
 		case "is.workflow.actions.math":
+			// calculate() sets the operation to … and holds its own operation, so it is not a basic expression.
+			if action.WFWorkflowActionParameters["WFMathOperation"] == "…" {
+				decompAction(&action)
+				break
+			}
 			decompBasicExpression(&action)
 		case "is.workflow.actions.calculateexpression":
 			decompExpression(&action)

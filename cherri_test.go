@@ -191,7 +191,6 @@ var roundTripGaps = map[string]string{
 	"ask-prompts":         "functions are not decompiled",
 	"block-comments":      "functions are not decompiled",
 	"standard":            "functions are not decompiled",
-	"math":                "Illegal character '…'",
 	"arrays":              "Undefined reference 'lastItemReference'",
 	"dictionary":          "Illegal character 'k'",
 }
