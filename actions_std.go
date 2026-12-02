@@ -78,6 +78,14 @@ var actions = map[string]*actionDefinition{
 		},
 	},
 	"addWorldClock": {
+		decomp: func(action *ShortcutAction) (arguments []string) {
+			arguments = append(arguments, decompWorldClockCity(action.WFWorkflowActionParameters["city"]))
+			if showWhenRun, found := action.WFWorkflowActionParameters["OpenWhenRun"]; found {
+				arguments = append(arguments, decompValue(showWhenRun))
+			}
+
+			return
+		},
 		appendParamsFunc: func(args []actionArgument) map[string]any {
 			if len(args) == 0 {
 				return nil
@@ -89,6 +97,14 @@ var actions = map[string]*actionDefinition{
 		},
 	},
 	"removeWorldClock": {
+		decomp: func(action *ShortcutAction) (arguments []string) {
+			arguments = append(arguments, decompWorldClockCities(action.WFWorkflowActionParameters["entities"]))
+			if showWhenRun, found := action.WFWorkflowActionParameters["OpenWhenRun"]; found {
+				arguments = append(arguments, decompValue(showWhenRun))
+			}
+
+			return
+		},
 		check: checkWorldClockCities,
 		appendParamsFunc: func(args []actionArgument) map[string]any {
 			if len(args) == 0 {
@@ -101,6 +117,9 @@ var actions = map[string]*actionDefinition{
 		},
 	},
 	"getCityTime": {
+		decomp: func(action *ShortcutAction) []string {
+			return []string{decompWorldClockCity(action.WFWorkflowActionParameters["city"])}
+		},
 		appendParamsFunc: func(args []actionArgument) map[string]any {
 			if len(args) == 0 {
 				return nil
