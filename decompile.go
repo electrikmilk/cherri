@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"sort"
@@ -1688,11 +1689,27 @@ func matchAction(action *ShortcutAction) (name string, definition actionDefiniti
 }
 
 type actionMatch struct {
-	params uint
+	fixed  uint
 	values uint
+	params uint
 	action actionValue
 }
 
+// beats reports whether the match is more specific than other. Parameters a split action fixes decide first, then the
+// values of its own parameters, then how many of them the action has.
+func (match actionMatch) beats(other actionMatch) bool {
+	if match.fixed != other.fixed {
+		return match.fixed > other.fixed
+	}
+	if match.values != other.values {
+		return match.values > other.values
+	}
+
+	return match.params > other.params
+}
+
+// matchSplitAction picks the split action that was written as parameters. A split action only matches if every
+// parameter it fixes has the same value, so the others are not scored. On a tie the default action is kept.
 func matchSplitAction(splitActions *[]actionValue, parameters map[string]any, identifier *string, definition *actionDefinition) {
 	if args.Using("debug") {
 		fmt.Println("## MATCHING SPLIT ACTIONS ##")
@@ -1700,105 +1717,56 @@ func matchSplitAction(splitActions *[]actionValue, parameters map[string]any, id
 	}
 
 	var defaultAction = getDefaultAction(splitActions)
-	*identifier = defaultAction.identifier
-	*definition = *defaultAction.definition
-	if args.Using("debug") {
-		fmt.Println("default action", defaultAction.identifier)
+	var best, hasBest = scoreSplitAction(defaultAction, parameters)
+	if !hasBest {
+		best = actionMatch{action: defaultAction}
 	}
-
-	var matches = getSplitActionMatches(splitActions, parameters)
-
-	if len(matches) == 0 {
-		return
-	}
-
-	sort.SliceStable(matches, func(i, j int) bool {
-		return matches[i].params > matches[j].params || matches[i].values > matches[j].values
-	})
-
-	if args.Using("debug") {
-		for _, match := range matches[0:] {
-			fmt.Printf("%s()\n", match.action.identifier)
-			fmt.Println("params:", match.params, " values:", match.values)
-			fmt.Println("---")
-		}
-		fmt.Print("\n")
-	}
-
-	if !competingMatches(matches) {
-		if args.Using("debug") {
-			fmt.Println("matches are not competing! using default")
-		}
-		return
-	}
-
-	var matchedAction = matches[0]
-	*identifier = matchedAction.action.identifier
-	*definition = *matchedAction.action.definition
-}
-
-func getSplitActionMatches(splitActions *[]actionValue, parameters map[string]any) (matches []actionMatch) {
 	for _, splitAction := range *splitActions {
-		var matchedParams, matchedValues = scoreActionMatch(splitAction, splitAction.definition.parameters, parameters)
-		if matchedParams == 0 {
-			continue
+		var match, matches = scoreSplitAction(splitAction, parameters)
+		if args.Using("debug") {
+			fmt.Printf("%s() matches: %t fixed: %d values: %d params: %d\n", splitAction.identifier, matches, match.fixed, match.values, match.params)
 		}
-
-		matches = append(matches, actionMatch{
-			params: matchedParams,
-			values: matchedValues,
-			action: splitAction,
-		})
+		if matches && (!hasBest || match.beats(best)) {
+			best = match
+			hasBest = true
+		}
 	}
-	return
+
+	*identifier = best.action.identifier
+	*definition = *best.action.definition
 }
 
-// competingMatches determines if the matches for this identifier have more values than 1 matching this action.
-func competingMatches(matches []actionMatch) bool {
-	var hasCompetingValues bool
-	for _, match := range matches {
-		if match.values > 1 {
-			hasCompetingValues = true
-			break
+// scoreSplitAction scores how well parameters match splitAction. It does not match if a parameter the action fixes is
+// missing or has another value.
+func scoreSplitAction(splitAction actionValue, parameters map[string]any) (match actionMatch, matches bool) {
+	match.action = splitAction
+	for key, value := range fixedParameters(splitAction.definition) {
+		if !reflect.DeepEqual(value, parameters[key]) {
+			return match, false
 		}
+		match.fixed++
 	}
-	if hasCompetingValues {
-		return true
-	}
-	for _, match := range matches {
-		if match.params > 1 {
-			return true
-		}
-	}
-	return false
+	match.params, match.values = scoreActionParams(&splitAction.definition.parameters, parameters)
+
+	return match, true
 }
 
-func scoreActionMatch(splitAction actionValue, splitActionParams []parameterDefinition, parameters map[string]any) (matchedParams uint, matchedValues uint) {
-	var paramMatches, valueMatches = scoreActionParams(&splitActionParams, parameters)
-	matchedParams += paramMatches
-	matchedValues += valueMatches
-
-	var splitActionAddParams []parameterDefinition
-	for key, value := range splitAction.definition.appendParams {
-		splitActionAddParams = append(splitActionAddParams, parameterDefinition{
-			key:          key,
-			defaultValue: value,
-		})
-	}
-	if splitAction.definition.appendParamsFunc != nil {
-		for key, value := range splitAction.definition.appendParamsFunc([]actionArgument{}) {
-			splitActionAddParams = append(splitActionAddParams, parameterDefinition{
-				key:          key,
-				defaultValue: value,
-			})
+// fixedParameters returns the parameters an action always writes, in the form they are stored in a Shortcut.
+func fixedParameters(definition *actionDefinition) map[string]any {
+	var fixed = maps.Clone(definition.appendParams)
+	if definition.appendParamsFunc != nil {
+		if fixed == nil {
+			fixed = make(map[string]any)
 		}
+		maps.Copy(fixed, definition.appendParamsFunc([]actionArgument{}))
+	}
+	for key, value := range fixed {
+		var stored any
+		mapToStruct(value, &stored)
+		fixed[key] = stored
 	}
 
-	var addParamMatches, addValueMatches = scoreActionAddParams(&splitActionAddParams, parameters)
-	matchedParams += addParamMatches
-	matchedValues += addValueMatches
-
-	return
+	return fixed
 }
 
 func scoreActionParams(splitActionParams *[]parameterDefinition, parameters map[string]any) (matchedParams uint, matchedValues uint) {
@@ -1817,28 +1785,6 @@ func scoreActionParams(splitActionParams *[]parameterDefinition, parameters map[
 				if defaultValue == rawValue && defaultValue != "" && rawValue != "" {
 					matchedValues++
 				}
-			}
-		}
-	}
-	return
-}
-
-func scoreActionAddParams(splitActionAddParams *[]parameterDefinition, parameters map[string]any) (matchedParams uint, matchedValues uint) {
-	for _, param := range *splitActionAddParams {
-		if param.key == "" {
-			continue
-		}
-		if value, found := parameters[param.key]; found {
-			matchedParams++
-
-			var defaultValueMap, defaultValueIsMap = param.defaultValue.(map[string]interface{})
-			var valueMap, valueIsMap = value.(map[string]interface{})
-			if defaultValueIsMap && valueIsMap {
-				if maps.Equal(defaultValueMap, valueMap) {
-					matchedValues++
-				}
-			} else if param.defaultValue == value {
-				matchedValues++
 			}
 		}
 	}
