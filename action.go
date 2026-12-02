@@ -802,10 +802,9 @@ func generateActionParamDefinition(param parameterDefinition) string {
 		definition.WriteString(ansi(" = ", dim))
 		var defaultValue string
 		if param.validType == Quantity {
-			var qtyArgs = param.defaultValue.([]actionArgument)
-			defaultValue = fmt.Sprintf("qty(%d, \"%s\")", qtyArgs[0].value, qtyArgs[1].value)
+			defaultValue = formatQuantityValue(param.defaultValue.([]actionArgument))
 		} else if param.validType == Color {
-			defaultValue = formatColorDefault(param.defaultValue.([]actionArgument))
+			defaultValue = formatColorValue(param.defaultValue.([]actionArgument))
 		} else if stringValue, isString := param.defaultValue.(string); isString {
 			defaultValue = fmt.Sprintf("\"%v\"", strings.Replace(stringValue, "\n", "\\n", 1))
 		} else {
@@ -817,8 +816,12 @@ func generateActionParamDefinition(param parameterDefinition) string {
 	return definition.String()
 }
 
-// Whole floats are written with a trailing .0 so the default reads the way it was declared.
-func formatColorDefault(components []actionArgument) string {
+func formatQuantityValue(components []actionArgument) string {
+	return fmt.Sprintf("qty(%d, \"%s\")", components[0].value, components[1].value)
+}
+
+// Whole floats are written with a trailing .0 so the color reads the way it was declared.
+func formatColorValue(components []actionArgument) string {
 	var formatted []string
 	for _, component := range components {
 		var floatValue, isFloat = component.value.(float64)

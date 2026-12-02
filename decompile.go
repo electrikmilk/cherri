@@ -1619,6 +1619,13 @@ func decompArgumentValue(param parameterDefinition, action *ShortcutAction) stri
 
 func makeDefaultValue(param parameterDefinition) string {
 	if param.defaultValue != nil {
+		switch param.validType {
+		case Quantity:
+			return formatQuantityValue(param.defaultValue.([]actionArgument))
+		case Color:
+			return formatColorValue(param.defaultValue.([]actionArgument))
+		}
+
 		if stringValue, isString := param.defaultValue.(string); isString {
 			return fmt.Sprintf("\"%s\"", stringValue)
 		}
