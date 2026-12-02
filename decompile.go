@@ -42,6 +42,7 @@ func decompile(b []byte) {
 	controlFlowGroups = make(map[int]controlFlowGroup)
 	standardActionIncludes = make(map[string]string)
 	writtenStandardIncludes = make(map[string]bool)
+	menus = make(map[string][]varValue)
 
 	basename = strings.ReplaceAll(basename, " ", "_")
 	outputPath = getOutputPath(basename + ".cherri")
@@ -798,38 +799,39 @@ func beginStatement(t tokenType, action *ShortcutAction) {
 }
 
 func decompMenu(action *ShortcutAction) {
-	if len(menus) == 0 {
-		menus = make(map[string][]varValue)
-	}
-	var controlFlowMode = action.WFWorkflowActionParameters["WFControlFlowMode"].(uint64)
-	var groupingUUID = action.WFWorkflowActionParameters["GroupingIdentifier"].(string)
+	var params = action.WFWorkflowActionParameters
+	var controlFlowMode = params["WFControlFlowMode"].(uint64)
+	var group, _ = params["GroupingIdentifier"].(string)
 	switch controlFlowMode {
 	case startStatement:
 		beginStatement(Menu, action)
 
-		menus[groupingUUID] = []varValue{}
-		var items = action.WFWorkflowActionParameters["WFMenuItems"]
-		for _, item := range items.([]interface{}) {
-			menus[groupingUUID] = append(menus[groupingUUID], varValue{value: item})
+		var items, _ = params["WFMenuItems"].([]interface{})
+		menus[group] = []varValue{}
+		for _, item := range items {
+			menus[group] = append(menus[group], varValue{value: item})
 		}
-		code.WriteString(decompValue(action.WFWorkflowActionParameters["WFMenuPrompt"]))
+
+		code.WriteString(decompValue(params["WFMenuPrompt"]))
 		code.WriteString(" {\n")
 		tabLevel++
 	case statementPart:
 		tabLevel--
 		newCodeLine("item ")
 
-		// Cases with an attributed title do not read their option but still consume it.
-		var menuItem varValue
-		if len(menus[groupingUUID]) > 0 {
-			menuItem = menus[groupingUUID][0]
-			menus[groupingUUID] = menus[groupingUUID][1:]
+		// Every item takes its entry from the list, whether it is written from the list or not.
+		var listTitle any
+		if len(menus[group]) > 0 {
+			listTitle = menus[group][0].value
+			menus[group] = menus[group][1:]
 		}
 
-		if attributedTitle, found := action.WFWorkflowActionParameters["WFMenuItemAttributedTitle"]; found {
+		if attributedTitle, found := params["WFMenuItemAttributedTitle"]; found {
 			code.WriteString(decompValue(attributedTitle))
-		} else if menuItem.value != nil {
-			code.WriteString(decompValue(menuItem.value))
+		} else if title, found := params["WFMenuItemTitle"]; found {
+			code.WriteString(decompValue(title))
+		} else {
+			code.WriteString(decompValue(listTitle))
 		}
 		code.WriteString(":\n")
 		tabLevel++
@@ -1266,6 +1268,10 @@ func escapeString(value string) string {
 }
 
 func decompValueObject(value map[string]interface{}) string {
+	if len(value) == 0 {
+		return "nil"
+	}
+
 	if v, found := value["Value"]; found {
 		if nested, isMap := v.(map[string]interface{}); isMap {
 			value = nested
