@@ -1652,6 +1652,10 @@ func makeDefaultValue(param parameterDefinition) string {
 		return fmt.Sprintf("%v", param.defaultValue)
 	}
 
+	if param.optional {
+		return "nil"
+	}
+
 	switch param.validType {
 	case Integer:
 		return "0"
