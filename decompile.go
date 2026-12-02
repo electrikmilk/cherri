@@ -805,20 +805,11 @@ func beginStatement(t tokenType, action *ShortcutAction) {
 }
 
 func decompMenu(action *ShortcutAction) {
-	if len(menus) == 0 {
-		menus = make(map[string][]varValue)
-	}
 	var controlFlowMode = action.WFWorkflowActionParameters["WFControlFlowMode"].(uint64)
-	var groupingUUID = action.WFWorkflowActionParameters["GroupingIdentifier"].(string)
 	switch controlFlowMode {
 	case startStatement:
 		beginStatement(Menu, action)
 
-		menus[groupingUUID] = []varValue{}
-		var items = action.WFWorkflowActionParameters["WFMenuItems"]
-		for _, item := range items.([]interface{}) {
-			menus[groupingUUID] = append(menus[groupingUUID], varValue{value: item})
-		}
 		code.WriteString(decompValue(action.WFWorkflowActionParameters["WFMenuPrompt"]))
 		code.WriteString(" {\n")
 		tabLevel++
@@ -826,17 +817,10 @@ func decompMenu(action *ShortcutAction) {
 		tabLevel--
 		newCodeLine("item ")
 
-		// Cases with an attributed title do not read their option but still consume it.
-		var menuItem varValue
-		if len(menus[groupingUUID]) > 0 {
-			menuItem = menus[groupingUUID][0]
-			menus[groupingUUID] = menus[groupingUUID][1:]
-		}
-
 		if attributedTitle, found := action.WFWorkflowActionParameters["WFMenuItemAttributedTitle"]; found {
 			code.WriteString(decompValue(attributedTitle))
-		} else if menuItem.value != nil {
-			code.WriteString(decompValue(menuItem.value))
+		} else {
+			code.WriteString(decompValue(action.WFWorkflowActionParameters["WFMenuItemTitle"]))
 		}
 		code.WriteString(":\n")
 		tabLevel++
@@ -1273,6 +1257,10 @@ func escapeString(value string) string {
 }
 
 func decompValueObject(value map[string]interface{}) string {
+	if len(value) == 0 {
+		return "nil"
+	}
+
 	if v, found := value["Value"]; found {
 		if nested, isMap := v.(map[string]interface{}); isMap {
 			value = nested
