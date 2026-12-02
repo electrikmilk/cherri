@@ -1298,7 +1298,23 @@ func decompValueObject(value map[string]interface{}) string {
 		return ShortcutInput
 	}
 
+	if valueType, isString := value["Type"].(string); isString && value["Aggrandizements"] == nil {
+		if name, isGlobal := globalNameByType(valueType); isGlobal {
+			return name
+		}
+	}
+
 	return decompObjectValue(value)
+}
+
+func globalNameByType(variableType string) (name string, found bool) {
+	for globalName, global := range globals {
+		if global.variableType == variableType {
+			return globalName, true
+		}
+	}
+
+	return "", false
 }
 
 func decompObjectValue(valueObj any) string {
@@ -1359,10 +1375,8 @@ func decompAttachmentString(attachmentString *string, attachments map[string]int
 			variableName = ShortcutInput
 		}
 		if attachment.Type != "Variable" {
-			for name, global := range globals {
-				if global.variableType == attachment.Type {
-					variableName = name
-				}
+			if name, isGlobal := globalNameByType(attachment.Type); isGlobal {
+				variableName = name
 			}
 		} else {
 			variableName = variableReference(attachment.VariableName)
