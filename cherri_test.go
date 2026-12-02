@@ -189,7 +189,6 @@ var roundTripGaps = map[string]string{
 	"device":              "Missing required 1st argument 'appID'",
 	"documents":           "labelFile() has no decomp hook for its color",
 	"mac":                 "Invalid value 'A to Z' for argument 'orderBy'",
-	"nil":                 "repeat with a nil count is written with no count",
 	"split-screen":        "Invalid value 'com.apple.Maps' for argument 'ratio'",
 	"numbers":             "Undefined reference 'Expression4'",
 	"date-comparisons":    "Invalid conditional 1000",
