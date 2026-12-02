@@ -185,7 +185,6 @@ func TestDecomp(t *testing.T) {
 var roundTripGaps = map[string]string{
 	"functions":           "functions are not decompiled",
 	"enum":                "functions are not decompiled",
-	"mac":                 "Invalid value 'A to Z' for argument 'orderBy'",
 	"numbers":             "Undefined reference 'Expression4'",
 	"date-comparisons":    "Invalid conditional 1000",
 	"control-flow-output": "Missing required 1st argument 'input'",
