@@ -185,7 +185,6 @@ func TestDecomp(t *testing.T) {
 var roundTripGaps = map[string]string{
 	"functions":           "functions are not decompiled",
 	"enum":                "functions are not decompiled",
-	"device":              "Missing required 1st argument 'appID'",
 	"documents":           "labelFile() has no decomp hook for its color",
 	"mac":                 "Invalid value 'A to Z' for argument 'orderBy'",
 	"numbers":             "Undefined reference 'Expression4'",
