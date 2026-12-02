@@ -580,10 +580,11 @@ func makeConstantLiteral(action *ShortcutAction) {
 func decompComment(action *ShortcutAction) {
 	var commentText = action.WFWorkflowActionParameters["WFCommentActionText"].(string)
 	if args.Using("comments") {
+		var rawText = strings.ReplaceAll(commentText, "'", "\\'")
 		if strings.Contains(commentText, "\n") {
-			newCodeLine(fmt.Sprintf("comment('\n%s\n')\n\n", commentText))
+			newCodeLine(fmt.Sprintf("comment('\n%s\n')\n\n", rawText))
 		} else {
-			newCodeLine(fmt.Sprintf("comment('%s')\n", commentText))
+			newCodeLine(fmt.Sprintf("comment('%s')\n", rawText))
 		}
 	}
 
