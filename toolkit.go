@@ -59,7 +59,6 @@ func handleImports() {
 }
 
 func parseImports() {
-	pasteables = make(map[string]string)
 	for char != -1 {
 		switch {
 		case skipStringOrComment():
