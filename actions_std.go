@@ -503,19 +503,19 @@ var actions = map[string]*actionDefinition{
 			}
 		},
 		decomp: func(action *ShortcutAction) (arguments []string) {
-			var splitRatio = decompValue(action.WFWorkflowActionParameters["WFAppRatio"])
-
-			var ratio = "half"
-			switch splitRatio {
-			case "½ + ½":
-				ratio = "half"
-			case "⅓ + ⅔":
-				ratio = "thirdByTwo"
-			}
-
-			arguments = append(arguments, fmt.Sprintf("\"%s\"", ratio))
 			arguments = append(arguments, decompAppAction("WFPrimaryAppIdentifier", action)...)
 			arguments = append(arguments, decompAppAction("WFSecondaryAppIdentifier", action)...)
+
+			var ratio = action.WFWorkflowActionParameters["WFAppRatio"]
+			switch ratio {
+			case nil:
+			case "½ + ½":
+				arguments = append(arguments, "\"half\"")
+			case "⅓ + ⅔":
+				arguments = append(arguments, "\"thirdByTwo\"")
+			default:
+				arguments = append(arguments, decompValue(ratio))
+			}
 
 			return
 		},
