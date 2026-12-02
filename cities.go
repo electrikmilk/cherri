@@ -126,3 +126,50 @@ func worldClockCitiesValue(argument actionArgument) any {
 
 	return cities
 }
+
+// worldClockCityIdentifier returns the identifier of a city in a plist value, which is not there for a variable.
+func worldClockCityIdentifier(value any) (identifier string, isCity bool) {
+	var city, isMap = value.(map[string]interface{})
+	if !isMap {
+		return "", false
+	}
+	identifier, isCity = city["identifier"].(string)
+
+	return identifier, isCity
+}
+
+// decompWorldClockCity writes the value of a city in a plist as the name the compiler expects.
+func decompWorldClockCity(value any) string {
+	var identifier, isCity = worldClockCityIdentifier(value)
+	if !isCity {
+		return decompValue(value)
+	}
+
+	for name, city := range worldClockCities {
+		if city.identifier == identifier {
+			return decompValue(name)
+		}
+	}
+	handle(fmt.Errorf("unknown world clock city '%s'", identifier))
+
+	return ""
+}
+
+// decompWorldClockCities writes the value of cities in a plist as an array, which Shortcuts stores as a single city
+// when there is only one.
+func decompWorldClockCities(value any) string {
+	var cities, isArray = value.([]interface{})
+	if !isArray {
+		if _, isCity := worldClockCityIdentifier(value); !isCity {
+			return decompValue(value)
+		}
+		cities = []interface{}{value}
+	}
+
+	var names []string
+	for _, city := range cities {
+		names = append(names, decompWorldClockCity(city))
+	}
+
+	return fmt.Sprintf("[%s]", strings.Join(names, ", "))
+}
