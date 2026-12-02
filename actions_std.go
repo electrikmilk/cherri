@@ -445,21 +445,18 @@ var actions = map[string]*actionDefinition{
 		check: func(args []actionArgument, definition *actionDefinition) {
 			replaceAppIDs(args, definition)
 		},
-		makeParams: func(args []actionArgument) (params map[string]any) {
-			params = make(map[string]any)
-
-			params["WFAskToSaveChanges"] = false
-
+		makeParams: func(args []actionArgument) map[string]any {
 			if args[0].valueType == Variable {
-				params["WFApp"] = argumentValue(args, 0)
-				return
+				return map[string]any{
+					"WFApp": argumentValue(args, 0),
+				}
 			}
 
-			params["WFApp"] = map[string]any{
-				"BundleIdentifier": argumentValue(args, 0),
+			return map[string]any{
+				"WFApp": map[string]any{
+					"BundleIdentifier": argumentValue(args, 0),
+				},
 			}
-
-			return
 		},
 		decomp: func(action *ShortcutAction) (arguments []string) {
 			return decompAppAction("WFApp", action)
