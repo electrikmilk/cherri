@@ -31,6 +31,8 @@ type controlFlowGroup struct {
 	uuid       string
 	hasElse    bool // Shortcuts has nothing after the plain Otherwise of an if.
 	assignTo   string
+	// loopVariable is the variable a repeat or for declares, which can only be used inside the loop.
+	loopVariable string
 }
 
 var controlFlowGroups map[int]controlFlowGroup
@@ -124,6 +126,7 @@ func initParse() {
 	variables = make(map[string]varValue)
 	questions = make(map[string]*question)
 	controlFlowGroups = make(map[int]controlFlowGroup)
+	activeLoopVariables = make(map[string]bool)
 	definitions = make(map[string]any)
 	chars = []rune(contents)
 	lines = strings.Split(contents, "\n")
@@ -1459,6 +1462,9 @@ func collectEncodedReference() {
 var repeatItemIndex = 1
 var repeatIndexDepth = 1
 
+// activeLoopVariables are the variables of the loops that are open at the current position.
+var activeLoopVariables = map[string]bool{}
+
 func collectRepeat(identifier string) {
 	reachable()
 	var group = groupStatement(Repeat, &identifier)
@@ -1489,29 +1495,13 @@ func collectRepeat(identifier string) {
 	}
 	advanceTimes(2)
 
-	tokens = append(tokens,
-		token{
-			typeof:    Repeat,
-			ident:     group.uuid,
-			valueType: timesType,
-			value:     timesValue,
-		}, token{
-			typeof:    Variable,
-			ident:     repeatIndexIdentifier,
-			valueType: Variable,
-			value: varValue{
-				valueType: Variable,
-				value:     fmt.Sprintf("Repeat Index%s", index),
-			},
-		},
-	)
-
-	variables[repeatIndexIdentifier] = varValue{
-		variableType: "Variable",
-		valueType:    Integer,
-		value:        repeatIndexIdentifier,
-		repeatItem:   true,
-	}
+	tokens = append(tokens, token{
+		typeof:    Repeat,
+		ident:     group.uuid,
+		valueType: timesType,
+		value:     timesValue,
+	})
+	declareLoopVariable(repeatIndexIdentifier, Integer, fmt.Sprintf("Repeat Index%s", index))
 
 	repeatIndexDepth++
 }
@@ -1544,31 +1534,45 @@ func collectRepeatEach(identifier string) {
 	}
 	advanceTimes(2)
 
-	tokens = append(tokens,
-		token{
-			typeof:    RepeatWithEach,
-			ident:     group.uuid,
-			valueType: iterableType,
-			value:     iterableValue,
-		}, token{
-			typeof:    Variable,
-			ident:     repeatItemIdentifier,
-			valueType: Variable,
-			value: varValue{
-				valueType: Variable,
-				value:     fmt.Sprintf("Repeat Item%s", index),
-			},
-		},
-	)
-
-	variables[repeatItemIdentifier] = varValue{
-		variableType: "Variable",
-		valueType:    String,
-		value:        repeatItemIdentifier,
-		repeatItem:   true,
-	}
+	tokens = append(tokens, token{
+		typeof:    RepeatWithEach,
+		ident:     group.uuid,
+		valueType: iterableType,
+		value:     iterableValue,
+	})
+	declareLoopVariable(repeatItemIdentifier, String, fmt.Sprintf("Repeat Item%s", index))
 
 	repeatItemIndex++
+}
+
+// declareLoopVariable makes the variable a loop declares available inside the loop. It is the variable Shortcuts gives
+// the loop, named displayName there, so the compiler references it directly and has no action to set it. A loop that
+// declares _ has no variable.
+func declareLoopVariable(identifier string, valueType tokenType, displayName string) {
+	if identifier == "_" {
+		return
+	}
+
+	tokens = append(tokens, token{
+		typeof:    Variable,
+		ident:     identifier,
+		valueType: Variable,
+		value: varValue{
+			valueType: Variable,
+			value:     displayName,
+		},
+	})
+	variables[identifier] = varValue{
+		variableType: "Variable",
+		valueType:    valueType,
+		value:        identifier,
+		repeatItem:   true,
+	}
+	activeLoopVariables[identifier] = true
+
+	var group = controlFlowGroups[groupingIdx]
+	group.loopVariable = identifier
+	controlFlowGroups[groupingIdx] = group
 }
 
 func collectConditionals(identifier string) {
@@ -1830,6 +1834,7 @@ func collectEndStatement() {
 	}
 
 	var controlFlowGroup = controlFlowGroups[groupingIdx]
+	delete(activeLoopVariables, controlFlowGroup.loopVariable)
 	if controlFlowGroup.groupType == Repeat || controlFlowGroup.groupType == RepeatWithEach {
 		if controlFlowGroup.groupType == RepeatWithEach {
 			repeatItemIndex--

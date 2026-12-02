@@ -120,4 +120,22 @@ if @inlineLast != "two" {
     mustOutput("❌ FAIL: for/in inline action - got {@inlineLast}, expected 'two'", "❌ FAIL: for/in inline action - got {@inlineLast}, expected 'two'")
 }
 
+// a loop variable name can be declared again by a loop at another depth
+@reuseInner = 0
+repeat n for 2 {
+    repeat m for 3 {
+        @reuseInner = m
+    }
+}
+@reuseOuter = 0
+repeat m for 4 {
+    @reuseOuter = m
+}
+if @reuseInner != 3 {
+    mustOutput("❌ FAIL: loop variable reused at another depth, inner - got {@reuseInner}, expected '3'", "❌ FAIL: loop variable reused at another depth, inner - got {@reuseInner}, expected '3'")
+}
+if @reuseOuter != 4 {
+    mustOutput("❌ FAIL: loop variable reused at another depth, outer - got {@reuseOuter}, expected '4'", "❌ FAIL: loop variable reused at another depth, outer - got {@reuseOuter}, expected '4'")
+}
+
 show("✅ All tests passed")

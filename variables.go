@@ -125,6 +125,9 @@ func validGlobalReference(identifier *string) bool {
 // Checks if identifier is a constant or loop variable, which are referenced without @.
 func validActionReference(identifier *string) bool {
 	if v, found := variables[*identifier]; found {
+		if v.repeatItem && !activeLoopVariables[*identifier] {
+			parserError(fmt.Sprintf("Loop variable '%s' can only be used inside its loop.", *identifier))
+		}
 		if !v.constant && !v.repeatItem {
 			return false
 		}

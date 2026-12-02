@@ -81,8 +81,13 @@ func printShortcutGenDebug() {
 	fmt.Print("\n")
 }
 
+// loopVariables are the names Shortcuts gives the variables of the loops that have started, by the name they are
+// declared with. A name can be declared again by another loop, so it is known as the tokens are read.
+var loopVariables map[string]string
+
 func generateActions() {
 	uuids = make(map[string]string)
+	loopVariables = make(map[string]string)
 	lastDuplicateOutputNames = make(map[string]string)
 	for _, t := range tokens {
 		switch t.typeof {
@@ -128,6 +133,11 @@ func makeCommentAction(comment string) {
 }
 
 func makeVariableAction(t *token) {
+	if variable, found := variables[t.ident]; found && variable.repeatItem {
+		loopVariables[t.ident] = t.value.(varValue).value.(string)
+		return
+	}
+
 	var setVariableParams = map[string]any{
 		"WFVariableName": t.ident,
 	}
@@ -418,7 +428,9 @@ func referenceValue(reference varValue) Value {
 		VariableName: identifier,
 		Type:         "Variable",
 	}
-	if global, isGlobal := globals[identifier]; isGlobal {
+	if displayName, isLoopVariable := loopVariables[identifier]; isLoopVariable {
+		value.VariableName = displayName
+	} else if global, isGlobal := globals[identifier]; isGlobal {
 		isInputVariable(identifier)
 		value = Value{Type: global.variableType}
 		if global.variableType == Ask {

@@ -1,0 +1,4 @@
+repeat i for 2 {
+    show("{i}")
+}
+show("{i}")

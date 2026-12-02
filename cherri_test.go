@@ -293,6 +293,7 @@ func resetParser() {
 	lineIdx = 0
 	lineCharIdx = -1
 	controlFlowGroups = map[int]controlFlowGroup{}
+	activeLoopVariables = map[string]bool{}
 	groupingIdx = 0
 	variables = map[string]varValue{}
 	iconColor = -1263359489
@@ -386,5 +387,13 @@ func TestNoAnsiMainFileErrorOmitsTheFile(t *testing.T) {
 		if strings.HasPrefix(line, "File:") {
 			t.Fatalf("unexpected File line %q in output:\n%s", line, output)
 		}
+	}
+}
+
+func TestLoopVariableOutOfScope(t *testing.T) {
+	var output = compileInSubprocess(t, "tests/loop-errors/out-of-scope.cherri")
+
+	if !strings.Contains(output, "Error: Loop variable 'i' can only be used inside its loop. (4:") {
+		t.Fatalf("missing error line in output:\n%s", output)
 	}
 }
