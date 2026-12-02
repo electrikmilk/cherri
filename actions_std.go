@@ -32,6 +32,14 @@ var fileLabelsMap = map[string]int{
 	"gray":   1,
 }
 
+// windowSortOrders are the sort orders of getWindows that the compiler writes for asc and desc, by sort property.
+var windowSortOrders = map[string]string{
+	"A to Z":         "asc",
+	"Z to A":         "desc",
+	"Biggest First":  "asc",
+	"Smallest First": "desc",
+}
+
 // actions is the data structure that determines every action the compiler knows about.
 // The key determines the identifier of the identifier that must be used in the syntax, it's value defines its behavior, etc. using an actionDefinition.
 var actions = map[string]*actionDefinition{
@@ -649,6 +657,25 @@ var actions = map[string]*actionDefinition{
 		},
 	},
 	"getWindows": {
+		decomp: func(action *ShortcutAction) (arguments []string) {
+			var order = action.WFWorkflowActionParameters["WFContentItemSortOrder"]
+			if orderName, isName := order.(string); isName {
+				if direction, isDirection := windowSortOrders[orderName]; isDirection {
+					order = direction
+				}
+			}
+
+			arguments = []string{
+				decompValue(action.WFWorkflowActionParameters["WFContentItemSortProperty"]),
+				decompValue(order),
+				decompValue(action.WFWorkflowActionParameters["WFContentItemLimitNumber"]),
+			}
+			for len(arguments) > 0 && arguments[len(arguments)-1] == "nil" {
+				arguments = arguments[:len(arguments)-1]
+			}
+
+			return
+		},
 		appendParamsFunc: func(args []actionArgument) (params map[string]any) {
 			if len(args) == 0 {
 				return map[string]any{}
