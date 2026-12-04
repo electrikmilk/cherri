@@ -358,14 +358,22 @@ func lookAheadUntil(until rune) string {
 	return strings.Trim(ahead.String(), " \t\n")
 }
 
-func collectVariableValue(constant bool, valueType *tokenType, value *any) {
-	collectValue(valueType, value, '\n')
+// collectVariableValue returns whether the value is an inline conditional of a constant, whose If output is named
+// after the constant and so is already the constant.
+func collectVariableValue(identifier string, constant bool, valueType *tokenType, value *any) (isNamedOutput bool) {
+	var outputName string
+	if constant {
+		outputName = identifier
+	}
+	isNamedOutput = collectNamedValue(valueType, value, '\n', outputName) && constant
 	if *valueType == Question {
 		parserError(fmt.Sprintf("Illegal reference to import question '%s'. Shortcuts does not support import questions as variable values.", *value))
 	}
-	if constant && (*valueType == Arr || *valueType == Variable) {
+	if constant && (*valueType == Arr || *valueType == Variable) && !isNamedOutput {
 		parserError(fmt.Sprintf("Type %v values cannot be constants.", *valueType))
 	}
+
+	return
 }
 
 // collectExpressionAfterValue continues the value just collected as an expression when an
@@ -416,13 +424,10 @@ func collectOperand(expression *strings.Builder) {
 
 	var valueType tokenType
 	var value any
-	switch {
-	case intChar(char):
+	if intChar(char) {
 		collectIntegerValue(&valueType, &value)
-	case actionCallAhead():
-		collectActionValue(&valueType, &value)
-	default:
-		collectReference(&valueType, &value, isChar('@'))
+	} else {
+		collectCallOrReference(&valueType, &value)
 	}
 
 	expression.WriteString(operandValue(valueType, value))
@@ -459,7 +464,47 @@ func operatorAhead() bool {
 	return false
 }
 
+func collectCallOrReference(valueType *tokenType, value *any) {
+	if actionCallAhead() {
+		collectActionValue(valueType, value)
+		return
+	}
+	collectReference(valueType, value, isChar('@'))
+}
+
 func collectValue(valueType *tokenType, value *any, until rune) {
+	collectNamedValue(valueType, value, until, "")
+}
+
+// collectNamedValue collects a value, continuing it as an inline conditional when '!' precedes it or a conditional
+// operator follows it. outputName names the output of that conditional.
+func collectNamedValue(valueType *tokenType, value *any, until rune, outputName string) (isConditional bool) {
+	var negated = negationAhead()
+	if negated {
+		// `!value` is the "does not have any value" condition, as in `if !@a { }`.
+		advance()
+		collectCallOrReference(valueType, value)
+	} else {
+		collectPlainValue(valueType, value, until)
+	}
+
+	if coalesceAhead() {
+		if negated {
+			parserError("'??' checks that the value on its left has any value and cannot follow '!'.")
+		}
+		collectCoalesce(valueType, value, outputName)
+		return true
+	}
+	if negated || conditionalOperatorAhead() {
+		collectInlineConditional(valueType, value, outputName, negated)
+		return true
+	}
+
+	return false
+}
+
+// collectPlainValue collects a value that is not a conditional, for places like condition operands.
+func collectPlainValue(valueType *tokenType, value *any, until rune) {
 	var ahead = lookAheadUntil(until)
 	if ahead == "" {
 		parserError("Value expected")
@@ -806,11 +851,25 @@ func expressionToReference(valueType *tokenType, value *any) {
 	insertInlineReference(inlineExpressionIdentifier, valueType, value)
 }
 
+// valueToReference inserts an action call or expression and converts value to a reference to its output.
+func valueToReference(valueType *tokenType, value *any) {
+	switch *valueType {
+	case Action:
+		actionCallToReference(valueType, value)
+	case Expression:
+		expressionToReference(valueType, value)
+	}
+}
+
 func insertInlineReference(identifier string, valueType *tokenType, value *any) {
 	insertReference(identifier, *valueType, *value, true)
 
 	*valueType = Variable
-	*value = varValue{
+	*value = constantReference(identifier)
+}
+
+func constantReference(identifier string) varValue {
+	return varValue{
 		variableType: "Variable",
 		valueType:    Variable,
 		value:        identifier,
@@ -1009,7 +1068,9 @@ func collectVariable(constant bool) {
 			return
 		}
 
-		collectVariableValue(constant, &valueType, &value)
+		if collectVariableValue(identifier, constant, &valueType, &value) {
+			return
+		}
 
 		if varType != Variable {
 			switch valueType {
@@ -1145,12 +1206,7 @@ func assignGroupOutput(identifier string) {
 }
 
 func assignControlFlowOutput(group controlFlowGroup) {
-	var output = varValue{
-		variableType: "Variable",
-		valueType:    Variable,
-		value:        group.identifier,
-		constant:     true,
-	}
+	var output = constantReference(group.identifier)
 	tokens = append(tokens, token{
 		typeof:    Variable,
 		ident:     group.assignTo,
@@ -1610,22 +1666,34 @@ func collectConditionals(identifier string) {
 
 // collectConditionList collects the conditions up to the opening brace and moves past it.
 func collectConditionList() (conditions WFConditions) {
-	conditions.WFActionParameterFilterPrefix = -1
-	for char != 1 && char != '{' {
-		var conditional = collectConditional()
-
-		collectFilterPrefix(&conditions)
-		conditions.conditions = append(conditions.conditions, conditional)
-	}
-
+	conditions = collectConditions(nil, false)
 	advance()
 
 	return
 }
 
+// collectConditions collects conditions until conditionEnd. An inline conditional passes its first operand, which
+// was collected as a value before it was known to be compared.
+func collectConditions(first *actionArgument, firstNegated bool) (conditions WFConditions) {
+	var outerInline = inlineConditional
+	inlineConditional = first != nil
+
+	conditions.WFActionParameterFilterPrefix = -1
+	// A first operand already collected is a condition even when nothing follows it, as in `!@a` or `@a ? x : y`.
+	for first != nil || (char != -1 && !conditionEnd()) {
+		var conditional = collectConditional(first, firstNegated)
+		first = nil
+
+		collectFilterPrefix(&conditions)
+		conditions.conditions = append(conditions.conditions, conditional)
+	}
+	inlineConditional = outerInline
+
+	return
+}
+
 func collectFilterPrefix(wfConditions *WFConditions) {
-	var ahead = lookAheadUntil(' ')
-	if !containsTokens(&ahead, And, Or) {
+	if !logicalOperatorAhead() {
 		return
 	}
 
@@ -1643,7 +1711,10 @@ func collectFilterPrefix(wfConditions *WFConditions) {
 		parserError(fmt.Sprintf("Due to limitations in Shortcuts, only the initially set logical operator '%s' is allowed for all other comparisons.", initLogicOperator))
 	}
 
-	skipWhitespace()
+	skipConditionWhitespace()
+	if inlineConditional && conditionEnd() {
+		parserError(fmt.Sprintf("Expected a condition after '%s'", collectedFilterPrefix))
+	}
 
 	if wfConditions.WFActionParameterFilterPrefix == -1 {
 		wfConditions.WFActionParameterFilterPrefix = conditionFilterPrefixes[collectedFilterPrefix]
@@ -1660,20 +1731,24 @@ func convertFilterPrefix(filterPrefix int) string {
 	return "||"
 }
 
-func collectConditional() (conditional condition) {
-	if isChar('!') {
-		conditional.condition = conditions[Empty]
-	} else {
-		conditional.condition = conditions[Any]
-	}
-
+func collectConditional(first *actionArgument, firstNegated bool) (conditional condition) {
+	conditional.condition = conditions[Any]
+	var negated = firstNegated
 	var variableOneType tokenType
 	var variableOneValue any
 	var variableOneIdx = idx
-	collectValue(&variableOneType, &variableOneValue, ' ')
-	if variableOneType == Expression {
-		expressionToReference(&variableOneType, &variableOneValue)
+	if first != nil {
+		variableOneType = first.valueType
+		variableOneValue = first.value
+	} else {
+		negated = isChar('!')
+		variableOneIdx = idx
+		collectPlainValue(&variableOneType, &variableOneValue, ' ')
 	}
+	if negated {
+		conditional.condition = conditions[Empty]
+	}
+	valueToReference(&variableOneType, &variableOneValue)
 	if variableOneType != Variable {
 		var written = strings.TrimSpace(string(chars[variableOneIdx:idx]))
 		parserError(fmt.Sprintf("'%s' is of type %s, not a variable", written, variableOneType))
@@ -1683,14 +1758,16 @@ func collectConditional() (conditional condition) {
 		value:     variableOneValue,
 	})
 
-	skipWhitespace()
+	skipConditionWhitespace()
 
-	var ahead = lookAheadUntil(' ')
-	if containsTokens(&ahead, And, Or) {
+	if logicalOperatorAhead() {
 		return
 	}
 
-	if char != '{' {
+	if !conditionEnd() {
+		if negated && inlineConditional {
+			parserError("'!' checks that a value is empty and cannot be combined with a comparison. Compare without '!', e.g. '!=' or '!contains'.")
+		}
 		var collectConditional = collectUntil(' ')
 		var collectConditionalToken = tokenType(collectConditional)
 		if condition, found := conditions[collectConditionalToken]; found {
@@ -1700,38 +1777,37 @@ func collectConditional() (conditional condition) {
 			parserError(fmt.Sprintf("Invalid conditional '%s'", collectConditional))
 		}
 
-		skipWhitespace()
+		skipConditionWhitespace()
 
-		if char == '{' || char == '&' || char == '|' {
+		if conditionEnd() || char == '&' || char == '|' {
+			if inlineConditional {
+				parserError(fmt.Sprintf("Expected a value after '%s'", collectConditionalToken))
+			}
 			return
 		}
 
 		var variableTwoType tokenType
 		var variableTwoValue any
-		collectValue(&variableTwoType, &variableTwoValue, ' ')
-		if variableTwoType == Expression {
-			expressionToReference(&variableTwoType, &variableTwoValue)
-		}
+		collectPlainValue(&variableTwoType, &variableTwoValue, ' ')
+		valueToReference(&variableTwoType, &variableTwoValue)
 		conditional.arguments = append(conditional.arguments, actionArgument{
 			valueType: variableTwoType,
 			value:     variableTwoValue,
 		})
 
-		skipWhitespace()
+		skipConditionWhitespace()
 
-		if char != '{' && char != '&' && char != '|' {
+		if !conditionEnd() && char != '&' && char != '|' {
 			var variableThreeType tokenType
 			var variableThreeValue any
 
-			collectValue(&variableThreeType, &variableThreeValue, '{')
-			if variableThreeType == Expression {
-				expressionToReference(&variableThreeType, &variableThreeValue)
-			}
+			collectPlainValue(&variableThreeType, &variableThreeValue, '{')
+			valueToReference(&variableThreeType, &variableThreeValue)
 			conditional.arguments = append(conditional.arguments, actionArgument{
 				valueType: variableThreeType,
 				value:     variableThreeValue,
 			})
-			skipWhitespace()
+			skipConditionWhitespace()
 		}
 	}
 
@@ -1790,7 +1866,9 @@ func collectMenuItem() {
 
 	var itemType tokenType
 	var itemValue any
+	var tokensBefore = len(tokens)
 	collectValue(&itemType, &itemValue, ':')
+	checkNothingInserted(tokensBefore, "a menu item title")
 	advanceUntil(':')
 	advance()
 
@@ -1830,12 +1908,15 @@ func collectEndStatement() {
 				parserError(fmt.Sprintf("'else if' is not available in set minimum version '%.1f'", math.Ceil(iosVersion)))
 			}
 			advance()
+			var tokensBefore = len(tokens)
+			var elseIfConditions = collectConditionList()
+			checkNothingInserted(tokensBefore, "an 'else if' condition")
 			// Otherwise If belongs to the group of the if that opened the chain, which has one End If.
 			tokens = append(tokens, token{
 				typeof:    Conditional,
 				ident:     group.uuid,
 				valueType: Else,
-				value:     collectConditionList(),
+				value:     elseIfConditions,
 			})
 			return
 		}
@@ -1870,20 +1951,10 @@ func collectEndStatement() {
 		addNothing()
 	}
 
-	variables[controlFlowGroup.identifier] = varValue{
-		constant: true,
-	}
-
-	tokens = append(tokens, token{
-		typeof:    controlFlowGroup.groupType,
-		ident:     controlFlowGroup.uuid,
-		valueType: EndClosure,
-		value:     controlFlowGroup.identifier,
-	})
+	closeGroup(controlFlowGroup)
 	if controlFlowGroup.assignTo != "" {
 		assignControlFlowOutput(controlFlowGroup)
 	}
-	groupingIdx--
 	addNothing()
 }
 
@@ -1897,6 +1968,28 @@ func groupStatement(groupType tokenType, identifier *string) controlFlowGroup {
 	}
 
 	return controlFlowGroups[groupingIdx]
+}
+
+// checkNothingInserted errors when actions were inserted for a value that sits between two branches, where they would
+// run as part of the first one.
+func checkNothingInserted(tokensBefore int, place string) {
+	if len(tokens) != tokensBefore {
+		parserError(fmt.Sprintf("Values that need their own action cannot be used in %s. Assign the value to a constant first.", place))
+	}
+}
+
+// closeGroup ends the innermost group and registers its output.
+func closeGroup(group controlFlowGroup) {
+	variables[group.identifier] = varValue{
+		constant: true,
+	}
+	tokens = append(tokens, token{
+		typeof:    group.groupType,
+		ident:     group.uuid,
+		valueType: EndClosure,
+		value:     group.identifier,
+	})
+	groupingIdx--
 }
 
 // addNothing helps reduce memory usage by not passing anything to the next action.
