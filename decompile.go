@@ -1618,8 +1618,20 @@ func decompArgumentValue(param parameterDefinition, action *ShortcutAction) stri
 	if param.validType == Integer && !startsWith(Ask, argValue) {
 		argValue = strings.Trim(argValue, "\"")
 	}
+	// A variable on its own is written bare, which a text parameter only accepts if the variable is text.
+	if param.validType == String && argValue != Ask && isLoneReferenceText(value) {
+		argValue = fmt.Sprintf("\"{%s}\"", argValue)
+	}
 
 	return argValue
+}
+
+// isLoneReferenceText reports whether value is text made up of only a variable.
+func isLoneReferenceText(value any) bool {
+	var object, _ = value.(map[string]interface{})
+	var nested, _ = object["Value"].(map[string]interface{})
+
+	return nested["string"] == ObjectReplaceCharStr
 }
 
 func makeDefaultValue(param parameterDefinition) string {
