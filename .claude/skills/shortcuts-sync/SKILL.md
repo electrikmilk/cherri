@@ -207,4 +207,4 @@ The shortcut name must be unique in the library. Compare with the triggers Cherr
 
 ## After finding a gap
 
-Follow the "Action Definition Workflow" in `AGENTS.md`: build the action in Shortcuts, get its plist as above, write the definition, and add a test file in `tests/`.
+Follow "Action definitions" in `AGENTS.md`: build the action in Shortcuts, get its plist as above, write the definition, and add a test file in `tests/`.

@@ -1,8 +1,12 @@
-# CLAUDE.md
+# Agent guide
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to agents when working with code in this repository.
+
+`CLAUDE.md` and `AGENTS.md` are identical copies. Always keep them in sync: make every change to both.
 
 You must read `CONTRIBUTING.md` at the start of every session. It holds the code style and commit rules.
+
+Agents must co-author every commit they make, using a `Co-Authored-By` trailer that names the model that wrote the changes.
 
 ## What this is
 
