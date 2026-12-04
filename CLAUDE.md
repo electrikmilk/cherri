@@ -105,7 +105,7 @@ Files that cannot be asserted (interactive, hardware-dependent, non-deterministi
 
 **Gotchas when writing tests:**
 
-- The left side of a conditional must be a variable or const (`if 5 == 5` panics) whose type is one of `text`, `number`, `bool`, `action`, `date`. A const from an action with no declared return type has type `''`: add `: type` to the action, or use `@s = "{const}"`.
+- The left side of a conditional must be a variable or const (`if 5 == 5` is an error) whose type is one of `text`, `number`, `bool`, `action`, `date`. A const from an action with no declared return type has type `''`: add `: type` to the action, or use `@s = "{const}"`.
 - `: text` on an action is compile-time only. Text transforms (`uppercase`, `replaceText`, `hash`, `base64Encode`, `formatDate`) return real text. Container readers and decoders (`getValue`, `getFirstItem`, `getLastItem`, `getListItem`, `getRandomItem`, `base64Decode`, and also `downloadURL`) return a generic variable at runtime: declare them `: variable` and compare with `result.text` (or `"{result}"` when it must be stored in a mutable variable).
 - `contains`/`!contains` only work on text and arrays. For dict keys, use `getValue` and `if !result`.
 - Every branch of `const r = if ... { }` must call an action. Use `text("literal")` for plain strings. `r` has type `''`, so compare via `@s = "{r}"`.

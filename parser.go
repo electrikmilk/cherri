@@ -1669,9 +1669,14 @@ func collectConditional() (conditional condition) {
 
 	var variableOneType tokenType
 	var variableOneValue any
+	var variableOneIdx = idx
 	collectValue(&variableOneType, &variableOneValue, ' ')
 	if variableOneType == Expression {
 		expressionToReference(&variableOneType, &variableOneValue)
+	}
+	if variableOneType != Variable {
+		var written = strings.TrimSpace(string(chars[variableOneIdx:idx]))
+		parserError(fmt.Sprintf("'%s' is of type %s, not a variable", written, variableOneType))
 	}
 	conditional.arguments = append(conditional.arguments, actionArgument{
 		valueType: variableOneType,

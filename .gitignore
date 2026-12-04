@@ -19,6 +19,7 @@
 !/tests/include-errors/**/*.cherri
 !/tests/include-errors/*.cherri
 !/tests/loop-errors/*.cherri
+!/tests/conditional-errors/*.cherri
 !/tests/include-tree/**/*.cherri
 /tests/decomp-me.cherri
 *_decompiled.plist

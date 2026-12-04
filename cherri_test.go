@@ -404,3 +404,11 @@ func TestLoopVariablesNeedDifferentNames(t *testing.T) {
 		t.Fatalf("missing error line in output:\n%s", output)
 	}
 }
+
+func TestConditionalNeedsVariable(t *testing.T) {
+	var output = compileInSubprocess(t, "tests/conditional-errors/literal.cherri")
+
+	if !strings.Contains(output, "Error: 'true' is of type bool, not a variable (1:") {
+		t.Fatalf("missing error line in output:\n%s", output)
+	}
+}
