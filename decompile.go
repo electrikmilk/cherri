@@ -36,7 +36,7 @@ func decompile(b []byte) {
 	uuids = make(map[string]string)
 	lastDuplicateOutputNames = make(map[string]string)
 	questions = make(map[string]*question)
-	controlFlowGroups = make(map[int]controlFlowGroup)
+	controlFlowOutputNames = make(map[string]string)
 
 	basename = strings.ReplaceAll(basename, " ", "_")
 	outputPath = getOutputPath(basename + ".cherri")
@@ -99,27 +99,20 @@ func mapControlFlowOutputs() {
 			fallthrough
 		case "is.workflow.actions.repeat.each":
 			var params = action.WFWorkflowActionParameters
-			if params["WFControlFlowMode"].(uint64) != endStatement {
+			if params["WFControlFlowMode"].(uint64) != endStatement || params["UUID"] == nil || params["GroupingIdentifier"] == nil {
 				continue
 			}
 
-			var groupName string
-			if params["UUID"] != nil {
-				var endingUUID = params["UUID"].(string)
-				if uuids[endingUUID] != "" {
-					groupName = uuids[endingUUID]
-				}
+			if outputName := uuids[params["UUID"].(string)]; outputName != "" {
+				controlFlowOutputNames[params["GroupingIdentifier"].(string)] = outputName
 			}
-
-			controlFlowGroups[groupingIdx] = controlFlowGroup{
-				groupType:  Conditional,
-				identifier: groupName,
-			}
-			groupingIdx++
 		}
 	}
-	groupingIdx = 0
 }
+
+// controlFlowOutputNames are the output names of control flow groups by their grouping identifier. The start of a
+// group is matched by it, as groups end in a different order than they start when nested.
+var controlFlowOutputNames map[string]string
 
 // Map out variables in the Shortcut and their UUIDs for later checks.
 func mapVariables() {
@@ -748,11 +741,10 @@ func checkControlFlowOutput(action *ShortcutAction) bool {
 	case "is.workflow.actions.repeat.count":
 		fallthrough
 	case "is.workflow.actions.repeat.each":
-		if action.WFWorkflowActionParameters["WFControlFlowMode"].(uint64) == startStatement {
-			var group = controlFlowGroups[groupingIdx]
-			if group.identifier != "" {
-				newCodeLine(fmt.Sprintf("const %s = ", group.identifier))
-				groupingIdx++
+		var params = action.WFWorkflowActionParameters
+		if params["WFControlFlowMode"].(uint64) == startStatement && params["GroupingIdentifier"] != nil {
+			if outputName := controlFlowOutputNames[params["GroupingIdentifier"].(string)]; outputName != "" {
+				newCodeLine(fmt.Sprintf("const %s = ", outputName))
 				return true
 			}
 		}
