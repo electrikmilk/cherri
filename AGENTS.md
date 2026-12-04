@@ -273,6 +273,10 @@ The header intercepts `ShortcutInput`, validates it as a Cherri function call, m
 - `array` → `getDictionary` + `getValue(dict,"array")` + `for` loop
 - `variable` → direct assignment (no coercion)
 
+## Decompiler
+
+The decompiler (`decompile.go`) is meant to be a literal translation. Do not decompile actions into notation unless it is very simple to do so and not doing so would be silly. Most compiled notation, like inline action calls, is something the compiler translates into actions. Keep the output simple and compilable, and leave it up to the developer to convert it into shorthand idiomatic Cherri using the [migration guide](https://cherrilang.org/migration), etc.
+
 ## Testing
 
 Each file in `tests/*.cherri` (except `decomp-expected.cherri` and `decomp-me.cherri`) is compiled by `TestCherri`/`TestCherriNoSign`. When adding or changing a language feature, add or update a test file in `tests/`. Group tests by domain (e.g. `web.cherri`, `shortcuts.cherri`) rather than one file per action. Test files do not need explicit `#include` statements — all standard library action categories are auto-injected during suite runs; includes are only needed when running a file individually with `go run .`.

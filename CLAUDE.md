@@ -73,6 +73,10 @@ Function call arguments use `makeFunctionArgValue(arg, paramType)` in `functions
 
 `myFunc(a, b)` compiles to a dictionary `{cherri_functions: 1, function: "myFunc", arguments: [a, b]}` and a `runSelf(dict)` action. A generated header at the top of the Shortcut checks `ShortcutInput`, matches the function name, coerces each argument back (`number`/`float`/`bool` -> `number()`, `text` -> `"{arg}"`, `dictionary` -> `getDictionary()`, `array` -> `getDictionary` + `getValue(dict,"array")` + `for`, `variable` -> no coercion) and runs the body.
 
+## Decompiler
+
+The decompiler (`decompile.go`) is meant to be a literal translation. Do not decompile actions into notation unless it is very simple to do so and not doing so would be silly. Most compiled notation, like inline action calls, is something the compiler translates into actions. Keep the output simple and compilable, and leave it up to the developer to convert it into shorthand idiomatic Cherri using the [migration guide](https://cherrilang.org/migration), etc.
+
 ## Testing
 
 Every `tests/*.cherri` (except `decomp-expected.cherri` and `decomp-me.cherri`) is compiled by `TestCherri`/`TestCherriNoSign`. When adding or changing a feature, add or update a test file, grouped by domain (e.g. `web.cherri`) rather than one per action. Test files need no `#include`s.
