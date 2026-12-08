@@ -2227,7 +2227,7 @@ func advance() {
 
 // advanceTimes advances the character cursor by `times`.
 func advanceTimes(times int) {
-	for i := 0; i < times; i++ {
+	for range times {
 		advance()
 	}
 }
