@@ -9,7 +9,7 @@ How the pieces of a Shortcut plist fit together. It does not list actions or the
 
 The plist Shortcuts itself produces wins over this document.
 
-Check the format in the raw plist, not in decompiled Cherri: the decompiler can drop what it does not recognize, without a warning.
+Check the format in the raw plist, not in decompiled Cherri: the decompiler can drop what it does not recognize, sometimes without a warning.
 
 ## Verified on
 
@@ -67,7 +67,7 @@ Each action is a dictionary with `WFWorkflowActionIdentifier` and `WFWorkflowAct
 - `CustomOutputName` is absent when the output keeps its default name, such as `Text`. The default name appears only in the references to it. Some stored shortcuts have the key (library).
 - Parameters of an option that is no longer selected can stay stored, such as JSON values on a request whose body type is Form.
 
-Cherri names decompiled outputs from `CustomOutputName` (`mapIdentifiers` in `decompile.go`) and names control flow outputs separately (`mapControlFlowOutputs`). So references to a default-named action output can be lost, such as inline references in text.
+The decompiler names an output from `CustomOutputName`, or else from the `OutputName` of a reference to it (`mapIdentifiers` in `decompile.go`), and matches a block to its output name by `GroupingIdentifier` (`mapControlFlowOutputs`).
 
 ## Parameter values
 
@@ -114,7 +114,7 @@ In text, `string` holds the object replacement character U+FFFC where each refer
 | `WFPropertyVariableAggrandizement` | `PropertyName`, and sometimes `PropertyUserInfo`, such as `WFItemName` for Name |
 | `WFDateFormatVariableAggrandizement` | `WFDateFormatStyle`, `WFTimeFormatStyle`, `WFISO8601IncludeTime`, and `WFDateFormat` (library) |
 
-Cherri does not support the date format one, and the decompiler drops it. Cherri also never writes `WFItemName`: it leaves `PropertyUserInfo` out inside text and writes `0` for a whole value (`attachmentReferenceValue`).
+Cherri does not support the date format one, and the decompiler drops it with a warning, as it does any type it does not know. Cherri also never writes `WFItemName`: it leaves `PropertyUserInfo` out inside text and writes `0` for a whole value (`attachmentReferenceValue`).
 
 ## Control flow
 
@@ -150,7 +150,7 @@ A dictionary item has `WFItemType`, `WFKey` (a `WFTextTokenString`) and `WFValue
 
 In an array, a text item is a bare string. Number and array items are dictionaries with `WFItemType` and `WFValue`, and no `WFKey`. Dictionary items have the same shape (library). A boolean in an array has not been seen.
 
-File items appear in places such as the Form body of a web request. The decompiler crashes on one with no file chosen.
+File items appear in places such as the Form body of a web request. An empty text value can be stored with an empty `string`, with no inner `Value`, or with no `WFValue`. An empty array can have no `Value`. The decompiler writes empty text, empty numbers and a file item with no file chosen as `nil`, which compiles to empty text.
 
 Cherri builds items in `makeDictionaryItem` (`shortcutgen.go`) and reads them in `decompDictionaryItem` (`decompile.go`).
 
