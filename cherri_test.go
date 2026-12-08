@@ -184,12 +184,10 @@ func TestDecomp(t *testing.T) {
 // file name without _unsigned.shortcut. An entry that starts passing must be removed.
 var roundTripGaps = map[string]string{
 	"functions":           "functions are not decompiled",
-	"enum":                "functions are not decompiled",
 	"numbers":             "Undefined reference 'Expression4'",
 	"date-comparisons":    "Invalid conditional 1000",
 	"control-flow-output": "Missing required 1st argument 'input'",
 	"ask-prompts":         "functions are not decompiled",
-	"block-comments":      "functions are not decompiled",
 	"standard":            "functions are not decompiled",
 	"arrays":              "Undefined reference 'lastItemReference'",
 	"dictionary":          "Illegal character 'k'",

@@ -95,3 +95,5 @@ const largeInteger = 9007199254740993
 const emptyNumber = nil
 const largeFloatSum = 0.000001 + 3000000.0
 run("Snack Tracker", @val)
+const InlineSource = list("a", "b")
+show("{InlineSource}")
