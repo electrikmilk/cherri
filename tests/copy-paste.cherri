@@ -39,4 +39,25 @@ if @afterDecoysValue != "pasted" {
     alert("❌ FAIL: copy/paste after decoys - got {@afterDecoysValue}, expected 'pasted'")
 }
 
+// a paste indented in a branch is expanded
+copy inBranch {
+    @branchValue = "pasted in branch"
+}
+
+@branchValue = "not pasted"
+@takeBranch = true
+if @takeBranch == true {
+    paste inBranch
+}
+
+if @branchValue != "pasted in branch" {
+    alert("❌ FAIL: indented paste - got {@branchValue}, expected 'pasted in branch'")
+}
+
+// an identifier ending in paste is not a paste statement
+@toothpaste = "minty"
+if @toothpaste != "minty" {
+    alert("❌ FAIL: identifier ending in paste - got {@toothpaste}, expected 'minty'")
+}
+
 show("✅ All tests passed")

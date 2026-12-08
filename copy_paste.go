@@ -33,7 +33,7 @@ func parseCopyPastes() {
 		case startingTokenAheadWithSpace(Copy):
 			advance()
 			collectCopy()
-		case startingTokenAheadWithSpace(Paste):
+		case onlyIndentationBefore() && tokenAheadWithSpace(Paste):
 			advance()
 			pasteCopy()
 		}
