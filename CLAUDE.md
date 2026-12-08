@@ -14,6 +14,15 @@ Cherri is a compiled DSL that targets Apple Shortcuts plist XML. A `.cherri` sou
 
 Language documentation: `~/cherrilang.org/language/` locally, otherwise https://cherrilang.org/language/. It is the authoritative source for syntax.
 
+## Repository skills
+
+Skills for this repository are in `.claude/skills/`. Read a skill's `SKILL.md` before doing the work it covers, even if your agent does not load skills on its own.
+
+| Skill | Use it when |
+|---|---|
+| `shortcuts-sync` | Developing, debugging or verifying actions or automation triggers, or reading what Shortcuts stored for an installed shortcut |
+| `shortcut-format` | Reading or checking a Shortcut plist, changing how Cherri generates or decompiles values, variable references or control flow, or meeting a structure you do not recognize |
+
 ## Commands
 
 ```bash
