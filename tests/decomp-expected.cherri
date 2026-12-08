@@ -109,3 +109,4 @@ const RepeatResults = repeat _ for 2 {
 for _ in RepeatResults {
 }
 currentDate()
+wait(Ask: 'How long\'s the wait?')
