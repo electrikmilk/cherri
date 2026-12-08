@@ -39,7 +39,6 @@ func decompile(b []byte) {
 	lastDuplicateOutputNames = make(map[string]string)
 	questions = make(map[string]*question)
 	controlFlowOutputNames = make(map[string]string)
-	controlFlowGroups = make(map[int]controlFlowGroup)
 	standardActionIncludes = make(map[string]string)
 	writtenStandardIncludes = make(map[string]bool)
 	menus = make(map[string][]varValue)
