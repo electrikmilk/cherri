@@ -1540,12 +1540,13 @@ func checkOutputType(action *ShortcutAction) (isConstant bool, isVariableValue b
 		return
 	}
 	var uuid = action.WFWorkflowActionParameters[UUID].(string)
+	// An output only a variable reads has no mapped name when the action keeps its default one.
+	isVariableValue = slices.Contains(varUUIDs, uuid)
 	if _, found := uuids[uuid]; !found {
 		return
 	}
 
-	isConstant = slices.Contains(constUUIDs, uuid) || !slices.Contains(varUUIDs, uuid)
-	isVariableValue = slices.Contains(varUUIDs, uuid)
+	isConstant = slices.Contains(constUUIDs, uuid) || !isVariableValue
 
 	return
 }
