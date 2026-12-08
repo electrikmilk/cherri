@@ -6,7 +6,7 @@
 #question WhatShouldTheFirstPromptAsk "What should the first prompt ask?" "Hello?"
 #question WhoIsIt "Who is it?" "me"
 #question EnterTheSettings "Enter the settings" {
-	"url": ""
+	"url": nil
 }
 
 const hello = prompt(WhatShouldTheFirstPromptAsk)
@@ -15,7 +15,7 @@ const location = location(Ask)
 @urls = url("https://google.com", "https://apple.com", "https://cherrilang.org")
 @int = 42
 @dict = {
-	"key": "",
+	"key": nil,
 	"key2": "value",
 	"key3": false,
 	"key4": "{@int}",
@@ -96,6 +96,10 @@ const largeInteger = 9007199254740993
 const emptyNumber = nil
 const largeFloatSum = 0.000001 + 3000000.0
 run("Snack Tracker", @val)
+@withoutFile = {
+	"kept": "yes",
+	"unchosen": nil
+}
 const InlineSource = list("a", "b")
 show("{InlineSource}")
 @assigned = list("c")
@@ -110,3 +114,13 @@ for _ in RepeatResults {
 }
 currentDate()
 wait(Ask: 'How long\'s the wait?')
+@emptyValues = {
+	"emptyArray": [],
+	"emptyNumber": nil,
+	"emptyText": nil,
+	"list": [
+		nil,
+		nil
+	],
+	"noValue": nil
+}
