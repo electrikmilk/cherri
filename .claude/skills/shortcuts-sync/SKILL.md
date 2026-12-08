@@ -168,7 +168,7 @@ The report lists cities missing from Cherri as TSV lines ready to add, cities Sh
 
 ## Automation triggers
 
-Automations baked into a shortcut are stored as `WFWorkflowTriggers`. Each entry has a `WFTriggerIdentifier` (the family, such as `WFWifiTrigger`), `WFTriggerSerializedParameters` and `WFTriggerUUID`.
+Automations baked into a shortcut are stored as `WFWorkflowTriggers`. Each entry has a `WFTriggerIdentifier` (the family, such as `WFWifiTrigger`), `WFTriggerSerializedParameters`, `WFTriggerUUID` and sometimes `WFTriggerMinimumClientVersion`.
 
 ### Find missing or lost trigger families
 
@@ -203,7 +203,7 @@ Limits:
 
    For the simulator library, pass `--db "$(xcrun simctl getenv booted HOME)/Library/Shortcuts/Shortcuts.sqlite"`.
 
-The shortcut name must be unique in the library. Compare with the triggers Cherri compiles by ignoring `WFTriggerUUID`.
+The shortcut name must be unique in the library. Compare with the triggers Cherri compiles by ignoring `WFTriggerUUID`. `WFTriggerMinimumClientVersion` also differs, as Cherri does not write it.
 
 ## After finding a gap
 
