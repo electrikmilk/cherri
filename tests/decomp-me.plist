@@ -2051,6 +2051,25 @@
 				<key>WFWorkflowActionParameters</key>
 				<dict/>
 			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.delay</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>WFDelayTime</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>Type</key>
+							<string>Ask</string>
+							<key>Prompt</key>
+							<string>How long's the wait?</string>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFTextTokenAttachment</string>
+					</dict>
+				</dict>
+			</dict>
 		</array>
 		<key>WFWorkflowImportQuestions</key>
 		<array>

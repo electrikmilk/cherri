@@ -1287,7 +1287,7 @@ func decompValueObject(value map[string]interface{}) string {
 			return Ask
 		}
 
-		return fmt.Sprintf("Ask: \"%s\"", value["Prompt"])
+		return fmt.Sprintf("Ask: '%s'", strings.ReplaceAll(fmt.Sprintf("%s", value["Prompt"]), "'", "\\'"))
 	case "Variable":
 		if _, found := value["VariableName"]; !found {
 			var variableValue = value["Variable"].(map[string]interface{})
