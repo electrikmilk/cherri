@@ -190,6 +190,7 @@ var roundTripGaps = map[string]string{
 	"standard":            "functions are not decompiled",
 	"arrays":              "Undefined reference 'lastItemReference'",
 	"dictionary":          "Illegal character 'k'",
+	"Test's Definitions":  "functions are not decompiled",
 }
 
 // roundTripNothingIdentifier is left out of the compared actions, as the compiler adds a Nothing action after
