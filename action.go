@@ -888,7 +888,7 @@ func handleActionDefinitions() {
 func parseActionDefinitions() {
 	for char != -1 {
 		switch {
-		case skipStringOrComment():
+		case skipFreeText():
 		case startingTokenAheadWithSpace(Enumeration):
 			collectEnumeration()
 		case startingTokenAheadWithSpace(App):

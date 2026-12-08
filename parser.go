@@ -2266,10 +2266,13 @@ func commentAhead() bool {
 	return isChar('/') && (nextChar == '/' || nextChar == '*')
 }
 
-// skipStringOrComment skips the string, raw string or comment at the cursor and reports whether it did. The pre-parse
-// loops use it so the definitions they look for are not found inside of one.
-func skipStringOrComment() bool {
+// skipFreeText skips the string, raw string, comment or #define line at the cursor and reports whether
+// it did. The pre-parse loops use it so nothing they look for is found inside of one, and so a quote in the unquoted
+// text of a definition does not start a string.
+func skipFreeText() bool {
 	switch {
+	case startOfLineTokenAhead(Definition):
+		advanceUntil('\n')
 	case char == '"':
 		advance()
 		collectString()

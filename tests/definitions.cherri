@@ -7,5 +7,12 @@
 #define from menubar, sleepmode, onscreen, quickactions
 #define quickactions finder, services
 #define noinput getclipboard
-#define name Test
+#define name Test's Definitions
 #define version 27
+
+// a quote in the name must not hide the definitions after it
+function afterName() {
+    show("✅ All tests passed")
+}
+
+afterName()

@@ -61,7 +61,7 @@ func handleImports() {
 func parseImports() {
 	for char != -1 {
 		switch {
-		case skipStringOrComment():
+		case skipFreeText():
 		case startOfLineTokenAhead(Import):
 			var importPath = collectImport()
 			importActions(importPath)
