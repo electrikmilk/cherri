@@ -38,7 +38,7 @@ func decompile(b []byte) {
 	uuids = make(map[string]string)
 	lastDuplicateOutputNames = make(map[string]string)
 	questions = make(map[string]*question)
-	controlFlowGroups = make(map[int]controlFlowGroup)
+	controlFlowOutputs = make(map[string]string)
 	standardActionIncludes = make(map[string]string)
 	writtenStandardIncludes = make(map[string]bool)
 
@@ -93,6 +93,9 @@ func mapIdentifiers() {
 	}
 }
 
+// controlFlowOutputs holds the output name of each block that is referenced, keyed by its grouping identifier.
+var controlFlowOutputs map[string]string
+
 func mapControlFlowOutputs() {
 	for _, action := range shortcut.WFWorkflowActions {
 		switch action.WFWorkflowActionIdentifier {
@@ -108,22 +111,11 @@ func mapControlFlowOutputs() {
 				continue
 			}
 
-			var groupName string
-			if params["UUID"] != nil {
-				var endingUUID = params["UUID"].(string)
-				if uuids[endingUUID] != "" {
-					groupName = uuids[endingUUID]
-				}
+			if endingUUID, found := params[UUID].(string); found && uuids[endingUUID] != "" {
+				controlFlowOutputs[params["GroupingIdentifier"].(string)] = uuids[endingUUID]
 			}
-
-			controlFlowGroups[groupingIdx] = controlFlowGroup{
-				groupType:  Conditional,
-				identifier: groupName,
-			}
-			groupingIdx++
 		}
 	}
-	groupingIdx = 0
 }
 
 // Map out variables in the Shortcut and their UUIDs for later checks.
@@ -785,10 +777,9 @@ func checkControlFlowOutput(action *ShortcutAction) bool {
 		fallthrough
 	case "is.workflow.actions.repeat.each":
 		if action.WFWorkflowActionParameters["WFControlFlowMode"].(uint64) == startStatement {
-			var group = controlFlowGroups[groupingIdx]
-			if group.identifier != "" {
-				newCodeLine(fmt.Sprintf("const %s = ", group.identifier))
-				groupingIdx++
+			var groupingIdentifier, _ = action.WFWorkflowActionParameters["GroupingIdentifier"].(string)
+			if output, found := controlFlowOutputs[groupingIdentifier]; found {
+				newCodeLine(fmt.Sprintf("const %s = ", output))
 				return true
 			}
 		}

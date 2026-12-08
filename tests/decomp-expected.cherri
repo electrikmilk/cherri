@@ -98,3 +98,12 @@ run("Snack Tracker", @val)
 const InlineSource = list("a", "b")
 show("{InlineSource}")
 @assigned = list("c")
+
+repeat _ for 2 {
+}
+
+const RepeatResults = repeat _ for 2 {
+}
+
+for _ in RepeatResults {
+}
