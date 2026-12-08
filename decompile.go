@@ -1764,8 +1764,9 @@ func matchSplitAction(splitActions *[]actionValue, parameters map[string]any, id
 	}
 
 	var defaultAction = getDefaultAction(splitActions)
-	var best, hasBest = scoreSplitAction(defaultAction, parameters)
-	if !hasBest {
+	var best, matchesDefault = scoreSplitAction(defaultAction, parameters)
+	if !matchesDefault {
+		// Shortcuts leaves out a value that is still the default, so the default only loses to an action with evidence.
 		best = actionMatch{action: defaultAction}
 	}
 	for _, splitAction := range *splitActions {
@@ -1773,9 +1774,8 @@ func matchSplitAction(splitActions *[]actionValue, parameters map[string]any, id
 		if args.Using("debug") {
 			fmt.Printf("%s() matches: %t fixed: %d values: %d params: %d\n", splitAction.identifier, matches, match.fixed, match.values, match.params)
 		}
-		if matches && (!hasBest || match.beats(best)) {
+		if matches && match.beats(best) {
 			best = match
-			hasBest = true
 		}
 	}
 

@@ -1,3 +1,4 @@
+#include 'actions/calendar'
 #include 'actions/location'
 #define color red
 #define glyph apple
@@ -107,3 +108,4 @@ const RepeatResults = repeat _ for 2 {
 
 for _ in RepeatResults {
 }
+currentDate()
