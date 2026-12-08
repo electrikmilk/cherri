@@ -1462,6 +1462,8 @@ func decompAggrandizements(reference *string, aggrs []Aggrandizement) {
 			index = aggr.DictionaryKey
 		case "WFPropertyVariableAggrandizement":
 			index = aggr.PropertyName
+		default:
+			decompWarning(fmt.Sprintf("Reference '%s' uses '%s', which is not supported and was dropped.", *reference, aggr.Type))
 		}
 	}
 
