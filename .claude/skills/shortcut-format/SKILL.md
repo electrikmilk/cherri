@@ -20,8 +20,6 @@ Client version `5037.0.19` (Shortcuts on macOS 27.0.1), on 2026-12-08.
 | none | Seen in a shortcut built fresh on that version |
 | (library) | Seen only in shortcuts already stored in a library, which can be old |
 | (database) | Observed in how the Shortcuts library database stores things |
-| (Cherri) | Taken from Cherri's code, not seen from Shortcuts |
-
 ## Workflow
 
 The file is a dictionary. Cherri's struct is `Shortcut` in `shortcut.go`.
@@ -37,12 +35,24 @@ The file is a dictionary. Cherri's struct is `Shortcut` in `shortcut.go`.
 | `WFWorkflowInputContentItemClasses`, `WFWorkflowOutputContentItemClasses` | Content item class names (`contentItems`) |
 | `WFWorkflowHasShortcutInputVariables`, `WFWorkflowHasOutputFallback` | Booleans |
 | `WFWorkflowImportQuestions` | Array of questions asked on import |
-| `WFWorkflowNoInputBehavior` | What to do without input (Cherri) |
-| `WFWorkflowTriggers` | Automations (Cherri). See `shortcuts-sync` |
+| `WFWorkflowNoInputBehavior` | What to do without input. See below |
+| `WFWorkflowTriggers` | Automations. See below and `shortcuts-sync` |
 
 `WFWorkflowNoInputBehavior` and `WFWorkflowTriggers` are absent when nothing is set. Cherri writes them empty.
 
 Cherri writes `900` as the minimum client version.
+
+(database) The no-input behavior is a `Name` and `Parameters`. With nothing set, the library stores an empty dictionary or an empty `Name`. The named behaviors seen were last saved by versions older than the verified one.
+
+| `Name` | `Parameters` |
+|---|---|
+| `WFWorkflowNoInputBehaviorAskForInput` | `ItemClass`, `AllowMultipleSelection`, and sometimes `SerializedParameters` |
+| `WFWorkflowNoInputBehaviorShowError` | `Error` |
+| `WFWorkflowNoInputBehaviorGetClipboard` | Empty |
+
+Cherri builds these in `collectNoInputDefinition` (`parser.go`), with only `ItemClass` for Ask For and no `Parameters` for Get Clipboard.
+
+(database) Each automation has `WFTriggerIdentifier` (the family), `WFTriggerSerializedParameters`, `WFTriggerUUID` and sometimes `WFTriggerMinimumClientVersion`, a string that Cherri does not write (`AutomationTrigger` in `automations.go`). The library keeps them in `ZUNIFIEDTRIGGER`. `ZTRIGGER` can be empty when automations exist.
 
 An import question has `ActionIndex` (counted from 0), `ParameterKey`, `Category` (`Parameter`), `Text` and `DefaultValue`. The default has the parameter's type, such as a number. The decompiler skips a question whose default is a number.
 
@@ -70,7 +80,7 @@ A plain value is a plist string, number, boolean, array or dictionary. A wrapped
 | `WFDictionaryFieldValue` | `WFDictionaryFieldValueItems` |
 | `WFArrayParameterState` | Array of items |
 | `WFNumberSubstitutableState` | A boolean (a number in the library) |
-| `WFContentPredicateTableTemplate` | Several conditions |
+| `WFContentPredicateTableTemplate` | Several conditions, and the filters of some automations (database) |
 | `WFTokenAttachmentParameterState` | A file in a dictionary item: its `Value` is a `WFTextTokenAttachment` |
 | `WFQuantityFieldValue` | `Magnitude` and `Unit` (library) |
 | `WFContactFieldValue` | Contact entries (library) |
@@ -117,7 +127,7 @@ A block is several actions with the same identifier and `GroupingIdentifier`. `W
 | `is.workflow.actions.repeat.count` | `WFRepeatCount` | |
 | `is.workflow.actions.repeat.each` | `WFInput` | |
 
-A single condition is stored flat: `WFCondition`, `WFInput` and a value such as `WFConditionalActionString`. Several are stored in `WFConditions`, a `WFContentPredicateTableTemplate` with `WFActionParameterFilterPrefix` (`0` any and `1` all, as named in `conditionFilterPrefixes` (Cherri)), `WFActionParameterFilterTemplates` (one flat condition each) and `WFContentPredicateBoundedDate`, which Cherri does not write.
+A single condition is stored flat: `WFCondition`, `WFInput` and a value such as `WFConditionalActionString`. Several are stored in `WFConditions`, a `WFContentPredicateTableTemplate` with `WFActionParameterFilterPrefix` (`0` is Any and `1` is All, matching `conditionFilterPrefixes`), `WFActionParameterFilterTemplates` (one flat condition each) and `WFContentPredicateBoundedDate`, which Cherri does not write.
 
 A condition's `WFInput` wraps the reference twice: `Type` is `Variable` and `Variable` is a `WFTextTokenAttachment`.
 
@@ -150,6 +160,7 @@ A library holds shortcuts written by older versions and by other tools, so it is
 
 - (library) `WFCondition` as a string such as `Equals`, `Contains`, `Is Greater Than` or `Is Less Than`, with no `WFInput`.
 - (library) `WFConditionalLegacyComparisonBehavior` on some conditions.
+- (library) A single condition inside `WFConditions`, with `WFActionParameterFilterPrefix` `-1`.
 
 ## When the format is unexpected
 
