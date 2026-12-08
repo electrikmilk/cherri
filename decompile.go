@@ -1157,7 +1157,23 @@ func decompDictionaryItems(items []WFDictionaryFieldValueItem) (dictionary map[s
 
 var numericRegex = regexp.MustCompile("^[0-9]+$")
 
+const nilItem = bareReference("nil")
+
+// isEmptyText reports whether a text value holds no text. Shortcuts and nil store an empty one in more than one way.
+func isEmptyText(value any) bool {
+	if value == nil {
+		return true
+	}
+	var token, isToken = value.(map[string]interface{})
+
+	return isToken && (token["string"] == nil || token["string"] == "")
+}
+
 func decompDictionaryItem(item WFDictionaryFieldValueItem) any {
+	if item.WFValue == nil {
+		return nilItem
+	}
+
 	var itemStringValue = decompValue(item.WFValue)
 	var itemValueMap = item.WFValue.(map[string]interface{})
 	var itemValue any
@@ -1172,6 +1188,10 @@ func decompDictionaryItem(item WFDictionaryFieldValueItem) any {
 
 	switch dictDataType(item.WFItemType) {
 	case itemTypeNumber:
+		if isEmptyText(itemValueMap["Value"]) {
+			return nilItem
+		}
+
 		itemValue = decompValue(item.WFValue)
 		if !numericRegex.MatchString(itemValue.(string)) {
 			break
@@ -1184,9 +1204,14 @@ func decompDictionaryItem(item WFDictionaryFieldValueItem) any {
 		var wfValue = item.WFValue.(map[string]interface{})
 		itemValue = wfValue["Value"].(bool)
 	case itemTypeText:
+		if isEmptyText(itemValueMap["Value"]) {
+			return nilItem
+		}
 		itemValue = strings.Trim(itemStringValue, "\"")
 	case itemTypeArray:
-		itemValue = decompArray(itemValueMap["Value"].([]interface{}))
+		// An empty array is stored with no value at all.
+		var arrayItems, _ = itemValueMap["Value"].([]interface{})
+		itemValue = decompArray(arrayItems)
 	case itemTypeDict:
 		var dictionaryItems []WFDictionaryFieldValueItem
 		var value = itemValueMap["Value"].(map[string]interface{})
@@ -1203,7 +1228,13 @@ func decompDictionaryItem(item WFDictionaryFieldValueItem) any {
 }
 
 func decompArray(items []interface{}) (array []interface{}) {
+	array = []interface{}{}
 	for _, item := range items {
+		if item == "" {
+			array = append(array, nilItem)
+			continue
+		}
+
 		if itemMap, isMap := item.(map[string]interface{}); isMap {
 			var fieldValueItem WFDictionaryFieldValueItem
 			mapToStruct(itemMap, &fieldValueItem)
