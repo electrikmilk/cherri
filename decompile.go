@@ -1335,15 +1335,6 @@ func checkOutputType(action *ShortcutAction) (isConstant bool, isVariableValue b
 // skipDecompAction skips actions we don't support or when necessary.
 func skipDecompAction(action *ShortcutAction) bool {
 	var identifier = actionIdentifierEnd(action.WFWorkflowActionIdentifier)
-	if identifier == "getvariable" {
-		var varName = decompValue(action.WFWorkflowActionParameters["WFVariable"])
-
-		insertCodeComment(fmt.Sprintf("TODO: Get Variable not supported: Assign variable here to '%s'.", varName))
-		decompWarning(fmt.Sprintf("Get variable '%s' is not supported. Set a variable to that value instead if something was depending on it's output.", varName))
-
-		return true
-	}
-
 	if identifier == "nothing" && actionIndex+1 < len(shortcut.WFWorkflowActions) {
 		var nextAction = peekActions(1)
 		var controlflowActionIdentifiers = []string{"conditional", "repeat.each", "repeat.count", "choosefrommenu"}

@@ -119,4 +119,6 @@ const (
 	Ellipsis       tokenType = "..."
 	And            tokenType = "&&"
 	Or             tokenType = "||"
+	Ternary        tokenType = "?"
+	Coalesce       tokenType = "??"
 )
