@@ -1,0 +1,141 @@
+/* Inline conditionals, ternaries and '??' */
+
+@n = 7
+@empty = nil
+@name = "cherri"
+
+// a branch action must not take the name of the constant
+const Number = @n > 5 ? 1 : 2
+if Number != 1 {
+    mustOutput("❌ FAIL: constant named like a branch - got {Number}, expected 1", "❌ FAIL: constant named like a branch - got {Number}, expected 1")
+}
+
+const big = @n > 5
+if big != true {
+    mustOutput("❌ FAIL: conditional true - got {big}, expected 1", "❌ FAIL: conditional true - got {big}, expected 1")
+}
+
+const small = @n < 5
+if small != 0 {
+    mustOutput("❌ FAIL: conditional false - got {small}, expected 0", "❌ FAIL: conditional false - got {small}, expected 0")
+}
+
+const ternaryTrue = @n > 5 ? "big" : "small"
+if ternaryTrue != "big" {
+    mustOutput("❌ FAIL: ternary true - got {ternaryTrue}, expected 'big'", "❌ FAIL: ternary true - got {ternaryTrue}, expected 'big'")
+}
+
+const ternaryFalse = @n > 100 ? "big" : "small"
+if ternaryFalse != "small" {
+    mustOutput("❌ FAIL: ternary false - got {ternaryFalse}, expected 'small'", "❌ FAIL: ternary false - got {ternaryFalse}, expected 'small'")
+}
+
+const ternaryAnd = @n > 1 && @n < 9 ? text("in") : text("out")
+if ternaryAnd != "in" {
+    mustOutput("❌ FAIL: ternary with && - got {ternaryAnd}, expected 'in'", "❌ FAIL: ternary with && - got {ternaryAnd}, expected 'in'")
+}
+
+@clamped = @n >= 5 ? 5 : @n
+if @clamped != 5 {
+    mustOutput("❌ FAIL: ternary to variable - got {@clamped}, expected 5", "❌ FAIL: ternary to variable - got {@clamped}, expected 5")
+}
+
+const isEmpty = !@empty
+if isEmpty != true {
+    mustOutput("❌ FAIL: negation - got {isEmpty}, expected 1", "❌ FAIL: negation - got {isEmpty}, expected 1")
+}
+
+const nameState = !@name ? "empty" : "set"
+if nameState != "set" {
+    mustOutput("❌ FAIL: negated ternary - got {nameState}, expected 'set'", "❌ FAIL: negated ternary - got {nameState}, expected 'set'")
+}
+
+const fallback = @empty ?? "default"
+if fallback != "default" {
+    mustOutput("❌ FAIL: fallback used - got {fallback}, expected 'default'", "❌ FAIL: fallback used - got {fallback}, expected 'default'")
+}
+
+const kept = @name ?? "default"
+if kept != "cherri" {
+    mustOutput("❌ FAIL: fallback unused - got {kept}, expected 'cherri'", "❌ FAIL: fallback unused - got {kept}, expected 'cherri'")
+}
+
+const fromAction = text("action") ?? "default"
+if fromAction != "action" {
+    mustOutput("❌ FAIL: fallback of action - got {fromAction}, expected 'action'", "❌ FAIL: fallback of action - got {fromAction}, expected 'action'")
+}
+
+const comparedToAction = @name == text("cherri")
+if comparedToAction != true {
+    mustOutput("❌ FAIL: action as second operand - got {comparedToAction}, expected 1", "❌ FAIL: action as second operand - got {comparedToAction}, expected 1")
+}
+
+@argument = text(@n > 5 ? "inline" : "other")
+if @argument != "inline" {
+    mustOutput("❌ FAIL: ternary as argument - got {@argument}, expected 'inline'", "❌ FAIL: ternary as argument - got {@argument}, expected 'inline'")
+}
+
+// the operators on the next line must not become part of this condition
+const endsAtLine = @n == 7
+@operators = "a && b || c"
+if endsAtLine != true {
+    mustOutput("❌ FAIL: condition ends at its line - got {endsAtLine}, expected 1", "❌ FAIL: condition ends at its line - got {endsAtLine}, expected 1")
+}
+
+// the branch must not read the next argument, whose '.' would make its whole number a float
+@random = randomNumber(@n > 5 ? 1 : 1, 5.5)
+if @random < 1 {
+    mustOutput("❌ FAIL: ternary before a float argument - got {@random}, expected at least 1", "❌ FAIL: ternary before a float argument - got {@random}, expected at least 1")
+}
+
+@oneLine = 0
+repeat i for 2 { @oneLine = @n > 5 ? 1 : 2 }
+if @oneLine != 1 {
+    mustOutput("❌ FAIL: ternary before a closing brace - got {@oneLine}, expected 1", "❌ FAIL: ternary before a closing brace - got {@oneLine}, expected 1")
+}
+
+@loops = 0
+repeat i for @n > 5 ? 2 : 1 { @loops += 1
+}
+if @loops != 2 {
+    mustOutput("❌ FAIL: ternary repeat count - got {@loops}, expected 2", "❌ FAIL: ternary repeat count - got {@loops}, expected 2")
+}
+
+const mixed = @n > 5 ? "seven" : 7
+const mixedUpper = uppercase(mixed.text)
+if mixedUpper != "SEVEN" {
+    mustOutput("❌ FAIL: mixed type branches - got {mixedUpper}, expected 'SEVEN'", "❌ FAIL: mixed type branches - got {mixedUpper}, expected 'SEVEN'")
+}
+
+const rawBranch = @n > 5 ? 'raw' : "other"
+if rawBranch != "raw" {
+    mustOutput("❌ FAIL: raw string branch - got {rawBranch}, expected 'raw'", "❌ FAIL: raw string branch - got {rawBranch}, expected 'raw'")
+}
+
+const boolBranch = @n > 5 ? true : false
+if boolBranch != 1 {
+    mustOutput("❌ FAIL: bool branch - got {boolBranch}, expected 1", "❌ FAIL: bool branch - got {boolBranch}, expected 1")
+}
+
+const variableBranch = @n > 5 ? @name : "other"
+if variableBranch != "cherri" {
+    mustOutput("❌ FAIL: variable branch - got {variableBranch}, expected 'cherri'", "❌ FAIL: variable branch - got {variableBranch}, expected 'cherri'")
+}
+
+const dictionaryBranch = @n > 5 ? {"key": "first"} : {"key": "second"}
+const dictionaryValue = getValue(dictionaryBranch, "key")
+if dictionaryValue.text != "first" {
+    mustOutput("❌ FAIL: dictionary branch - got {dictionaryValue}, expected 'first'", "❌ FAIL: dictionary branch - got {dictionaryValue}, expected 'first'")
+}
+
+function pick() {
+    output("picked")
+}
+
+// a function with no output type outputs a variable
+const untyped = @n > 5 ? pick() : "other"
+if untyped.text != "picked" {
+    mustOutput("❌ FAIL: untyped branch - got {untyped}, expected 'picked'", "❌ FAIL: untyped branch - got {untyped}, expected 'picked'")
+}
+
+show("✅ All tests passed")

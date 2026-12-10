@@ -119,6 +119,9 @@ action 'number.random' randomNumber(number min: 'WFRandomNumberMinimum', number 
 
 action 'gettext' text(text text: 'WFTextActionText'): text
 
+// [Doc]: [Control Flow] Get Variable: Output the value of `variable`. Only intended as the output of a control flow branch, like the decompiled output of a ternary; elsewhere, reference the variable directly.
+action getVariable(variable variable: 'WFVariable'): variable
+
 // [Doc]: [Control Flow] Wait: Wait a specified number of seconds.
 action 'delay' wait(number seconds: 'WFDelayTime')
 
