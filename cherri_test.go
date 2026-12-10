@@ -183,14 +183,13 @@ func TestDecomp(t *testing.T) {
 // roundTripGaps lists the tests whose decompiled code does not compile back to the same actions, keyed by test
 // file name without _unsigned.shortcut. An entry that starts passing must be removed.
 var roundTripGaps = map[string]string{
-	"functions":           "functions are not decompiled",
-	"numbers":             "Undefined reference 'Expression4'",
-	"date-comparisons":    "Invalid conditional 1000",
-	"control-flow-output": "Missing required 1st argument 'input'",
-	"standard":            "functions are not decompiled",
-	"arrays":              "Undefined reference 'lastItemReference'",
-	"dictionary":          "Illegal character 'k'",
-	"Test's Definitions":  "functions are not decompiled",
+	"functions":          "functions are not decompiled",
+	"numbers":            "Undefined reference 'Expression4'",
+	"date-comparisons":   "Invalid conditional 1000",
+	"standard":           "functions are not decompiled",
+	"arrays":             "Undefined reference 'lastItemReference'",
+	"dictionary":         "Illegal character 'k'",
+	"Test's Definitions": "functions are not decompiled",
 }
 
 // roundTripNothingIdentifier is left out of the compared actions, as the compiler adds a Nothing action after

@@ -124,3 +124,8 @@ wait(Ask: 'How long\'s the wait?')
 	],
 	"noValue": nil
 }
+const Text2 = "unread text"
+@unreadCopy = @emptyValues
+const Number1 = 5
+const Calculation = 2 * 3
+const Dictionary1 = {}
