@@ -2312,6 +2312,75 @@
 					<string>emptyValues</string>
 				</dict>
 			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.gettext</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>WFTextActionText</key>
+					<string>unread text</string>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.setvariable</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>WFInput</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>Type</key>
+							<string>Variable</string>
+							<key>VariableName</key>
+							<string>emptyValues</string>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFTextTokenAttachment</string>
+					</dict>
+					<key>WFVariableName</key>
+					<string>unreadCopy</string>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.number</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>WFNumberActionNumber</key>
+					<integer>5</integer>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.math</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>WFInput</key>
+					<string>2</string>
+					<key>WFMathOperand</key>
+					<string>3</string>
+					<key>WFMathOperation</key>
+					<string>×</string>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.dictionary</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>WFItems</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>WFDictionaryFieldValueItems</key>
+							<array/>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFDictionaryFieldValue</string>
+					</dict>
+				</dict>
+			</dict>
 		</array>
 		<key>WFWorkflowImportQuestions</key>
 		<array>
