@@ -560,21 +560,52 @@ func decompileActions() {
 var varUUIDs []string
 var constUUIDs []string
 
-// checkConstantLiteral determines if action should be written out on a new line as a constant and clear the current variable value.
+// literalOutputNames are the constant names given to values that nothing reads.
+var literalOutputNames = map[string]string{
+	"is.workflow.actions.gettext":             "Text",
+	"is.workflow.actions.number":              "Number",
+	"is.workflow.actions.dictionary":          "Dictionary",
+	"is.workflow.actions.math":                "Calculation",
+	"is.workflow.actions.calculateexpression": "Calculation",
+	"is.workflow.actions.getvalueforkey":      "DictionaryValue",
+}
+
+// checkConstantLiteral writes the current value as a constant, unless a variable statement takes it.
 func checkConstantLiteral(action *ShortcutAction) {
-	if _, found := action.WFWorkflowActionParameters[UUID]; !found {
+	var actionUUID, _ = action.WFWorkflowActionParameters[UUID].(string)
+	var isVariableValue = actionUUID != "" && slices.Contains(varUUIDs, actionUUID)
+	if isVariableValue && !slices.Contains(constUUIDs, actionUUID) {
 		return
 	}
-	var actionUUID = action.WFWorkflowActionParameters[UUID].(string)
-	if slices.Contains(varUUIDs, actionUUID) && !slices.Contains(constUUIDs, actionUUID) {
-		return
+
+	var outputName, isNamed = uuids[actionUUID]
+	if !isNamed {
+		if isVariableValue || nextTakesPreviousOutput() {
+			return
+		}
+
+		// A value is not a statement on its own, so one that nothing reads is still declared.
+		var unreadKey = fmt.Sprintf("unread%d", actionIndex)
+		mapUUID(unreadKey, literalOutputNames[action.WFWorkflowActionIdentifier])
+		outputName = uuids[unreadKey]
 	}
-	if outputName, found := uuids[actionUUID]; found {
-		newCodeLine(fmt.Sprintf("const %s = ", outputName))
-		code.WriteString(currentVariableValue)
-		code.WriteRune('\n')
-		currentVariableValue = ""
+
+	newCodeLine(fmt.Sprintf("const %s = ", outputName))
+	code.WriteString(currentVariableValue)
+	code.WriteRune('\n')
+	currentVariableValue = ""
+}
+
+// nextTakesPreviousOutput reports whether the next action is a variable statement with no input of its own.
+func nextTakesPreviousOutput() bool {
+	if actionIndex+1 >= len(shortcut.WFWorkflowActions) {
+		return false
 	}
+
+	var next = peekActions(1)
+	var isVariableStatement = next.WFWorkflowActionIdentifier == SetVariableIdentifier || next.WFWorkflowActionIdentifier == AppendVariableIdentifier
+
+	return isVariableStatement && next.WFWorkflowActionParameters["WFInput"] == nil
 }
 
 func makeConstantLiteral(action *ShortcutAction) {
