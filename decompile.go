@@ -664,20 +664,8 @@ func decompTextValue(action *ShortcutAction) {
 
 func decompNumberValue(action *ShortcutAction) (nonLiteral bool) {
 	var value = action.WFWorkflowActionParameters["WFNumberActionNumber"]
-	if mapValue, isMap := value.(map[string]interface{}); isMap {
-		var Value = mapValue["Value"].(map[string]interface{})
-		value = decompValue(value)
-
-		match, _ := regexp.MatchString("[0-9.]", value.(string))
-		if !match {
-			nonLiteral = true
-			return
-		}
-
-		if Value["Type"] == "ActionOutput" {
-			currentVariableValue = value.(string)
-		}
-		return
+	if _, isReference := value.(map[string]interface{}); isReference {
+		return true
 	}
 
 	var number any
