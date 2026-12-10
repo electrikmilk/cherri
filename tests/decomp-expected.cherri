@@ -129,3 +129,5 @@ const Text2 = "unread text"
 const Number1 = 5
 const Calculation = 2 * 3
 const Dictionary1 = {}
+@copy2 = @emptyValues
+number(@copy2)
