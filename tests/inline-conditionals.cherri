@@ -138,4 +138,21 @@ if untyped.text != "picked" {
     mustOutput("❌ FAIL: untyped branch - got {untyped}, expected 'picked'", "❌ FAIL: untyped branch - got {untyped}, expected 'picked'")
 }
 
+// a comma or bracket inside a string or call is not the end of the argument
+@lastArgument = replaceText("x", "x", @n > 5 ? "yes, sir" : "no")
+if @lastArgument != "yes, sir" {
+    mustOutput("❌ FAIL: ternary with a comma in its string - got {@lastArgument}, expected 'yes, sir'", "❌ FAIL: ternary with a comma in its string - got {@lastArgument}, expected 'yes, sir'")
+}
+
+@firstArgument = replaceText(@n > 5 ? text("x") : "q", "y", "x1")
+if @firstArgument != "y1" {
+    mustOutput("❌ FAIL: ternary before another argument - got {@firstArgument}, expected 'y1'", "❌ FAIL: ternary before another argument - got {@firstArgument}, expected 'y1'")
+}
+
+const pair = {"first": @n > 5 ? "a, b" : "c", "second": 1}
+const pairValue = getValue(pair, "first")
+if pairValue.text != "a, b" {
+    mustOutput("❌ FAIL: ternary in a dictionary - got {pairValue}, expected 'a, b'", "❌ FAIL: ternary in a dictionary - got {pairValue}, expected 'a, b'")
+}
+
 show("✅ All tests passed")
