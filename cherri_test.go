@@ -283,15 +283,11 @@ func roundTripActionIdentifiers(t *testing.T, path string) (identifiers []string
 	if readErr != nil {
 		t.Fatal(readErr)
 	}
-	var shortcutActions struct {
-		WFWorkflowActions []struct {
-			WFWorkflowActionIdentifier string
-		}
-	}
-	if _, unmarshalErr := plist.Unmarshal(data, &shortcutActions); unmarshalErr != nil {
+	var shortcutFile Shortcut
+	if _, unmarshalErr := plist.Unmarshal(data, &shortcutFile); unmarshalErr != nil {
 		t.Fatalf("read %s: %s", path, unmarshalErr)
 	}
-	for _, action := range shortcutActions.WFWorkflowActions {
+	for _, action := range shortcutFile.WFWorkflowActions {
 		if action.WFWorkflowActionIdentifier != roundTripNothingIdentifier {
 			identifiers = append(identifiers, action.WFWorkflowActionIdentifier)
 		}

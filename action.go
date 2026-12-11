@@ -755,7 +755,7 @@ func generateActionParamEnums(focus parameterDefinition) string {
 		}
 		var enumSize = len(enumerations)
 		for i, enum := range enumerations {
-			definition.WriteString(ansi(fmt.Sprintf("    '%s'", strings.ReplaceAll(enum, "'", "\\'")), orange))
+			definition.WriteString(ansi(fmt.Sprintf("    '%s'", escapeRawString(enum)), orange))
 			if i < enumSize+1 {
 				definition.WriteString(",\n")
 			}
