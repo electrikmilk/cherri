@@ -87,12 +87,7 @@ var actions = map[string]*actionDefinition{
 	},
 	"addWorldClock": {
 		decomp: func(action *ShortcutAction) (arguments []string) {
-			arguments = append(arguments, decompWorldClockCity(action.WFWorkflowActionParameters["city"]))
-			if showWhenRun, found := action.WFWorkflowActionParameters["OpenWhenRun"]; found {
-				arguments = append(arguments, decompValue(showWhenRun))
-			}
-
-			return
+			return decompWorldClockArguments(decompWorldClockCity(action.WFWorkflowActionParameters["city"]), action)
 		},
 		appendParamsFunc: func(args []actionArgument) map[string]any {
 			if len(args) == 0 {
@@ -106,12 +101,7 @@ var actions = map[string]*actionDefinition{
 	},
 	"removeWorldClock": {
 		decomp: func(action *ShortcutAction) (arguments []string) {
-			arguments = append(arguments, decompWorldClockCities(action.WFWorkflowActionParameters["entities"]))
-			if showWhenRun, found := action.WFWorkflowActionParameters["OpenWhenRun"]; found {
-				arguments = append(arguments, decompValue(showWhenRun))
-			}
-
-			return
+			return decompWorldClockArguments(decompWorldClockCities(action.WFWorkflowActionParameters["entities"]), action)
 		},
 		check: checkWorldClockCities,
 		appendParamsFunc: func(args []actionArgument) map[string]any {
@@ -1447,6 +1437,16 @@ func appendSetMultitaskingModeParam(title, identifier, symbol string) map[string
 			"value": identifier,
 		},
 	}
+}
+
+// decompWorldClockArguments returns the arguments of a world clock action, the cities then whether to open the clock.
+func decompWorldClockArguments(cities string, action *ShortcutAction) (arguments []string) {
+	arguments = append(arguments, cities)
+	if showWhenRun, found := action.WFWorkflowActionParameters["OpenWhenRun"]; found {
+		arguments = append(arguments, decompValue(showWhenRun))
+	}
+
+	return
 }
 
 func decompAppAction(key string, action *ShortcutAction) (arguments []string) {

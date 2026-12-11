@@ -624,7 +624,7 @@ func makeConstantLiteral(action *ShortcutAction) {
 func decompComment(action *ShortcutAction) {
 	var commentText = action.WFWorkflowActionParameters["WFCommentActionText"].(string)
 	if args.Using("comments") {
-		var rawText = strings.ReplaceAll(commentText, "'", "\\'")
+		var rawText = escapeRawString(commentText)
 		if strings.Contains(commentText, "\n") {
 			newCodeLine(fmt.Sprintf("comment('\n%s\n')\n\n", rawText))
 		} else {
@@ -991,7 +991,13 @@ func identifierTaken(identifier string) bool {
 		return true
 	}
 
-	return slices.Contains(slices.Collect(maps.Values(uuids)), identifier)
+	for _, outputName := range uuids {
+		if outputName == identifier {
+			return true
+		}
+	}
+
+	return false
 }
 
 // variableReference returns how a reference to the variable called name is written.
@@ -999,7 +1005,7 @@ func variableReference(name string) string {
 	if identifier, isLoopVariable := loopNames[name]; isLoopVariable {
 		return identifier
 	}
-	if global, isLoopGlobal := loopGlobals[name]; isLoopGlobal {
+	if global, isGlobal := globalNameByValue(name); isGlobal {
 		return global
 	}
 	sanitizeIdentifier(&name)
@@ -1014,12 +1020,6 @@ func loopIdentifier(identifiers map[int]string, loopIndex int) string {
 	}
 
 	return "_"
-}
-
-// loopGlobals are the globals that reference the variables Shortcuts gives the outermost loop.
-var loopGlobals = map[string]string{
-	"Repeat Index": "RepeatIndex",
-	"Repeat Item":  "RepeatItem",
 }
 
 func decompConditional(action *ShortcutAction) {
@@ -1288,6 +1288,11 @@ func decompValue(value any) string {
 	}
 }
 
+// escapeRawString escapes the quotes of text written in a raw string.
+func escapeRawString(value string) string {
+	return strings.ReplaceAll(value, "'", "\\'")
+}
+
 func escapeString(value string) string {
 	var escapes = map[string]string{
 		"\n": "\\n",
@@ -1337,7 +1342,7 @@ func decompValueObject(value map[string]interface{}) string {
 			return Ask
 		}
 
-		return fmt.Sprintf("Ask: '%s'", strings.ReplaceAll(fmt.Sprintf("%s", value["Prompt"]), "'", "\\'"))
+		return fmt.Sprintf("Ask: '%s'", escapeRawString(fmt.Sprintf("%s", value["Prompt"])))
 	case "Variable":
 		if _, found := value["VariableName"]; !found {
 			var variableValue = value["Variable"].(map[string]interface{})
@@ -1410,6 +1415,17 @@ func decompReference(reference Value) string {
 func globalNameByType(variableType string) (name string, found bool) {
 	for globalName, global := range globals {
 		if global.variableType == variableType {
+			return globalName, true
+		}
+	}
+
+	return "", false
+}
+
+// globalNameByValue returns the name of the global that references the variable called value, such as Repeat Item.
+func globalNameByValue(value string) (name string, found bool) {
+	for globalName, global := range globals {
+		if global.variableType == "Variable" && global.value == value {
 			return globalName, true
 		}
 	}
@@ -1822,6 +1838,9 @@ func matchSplitAction(splitActions *[]actionValue, parameters map[string]any, id
 		best = actionMatch{action: defaultAction}
 	}
 	for _, splitAction := range *splitActions {
+		if splitAction.identifier == defaultAction.identifier {
+			continue
+		}
 		var match, matches = scoreSplitAction(splitAction, parameters)
 		if args.Using("debug") {
 			fmt.Printf("%s() matches: %t fixed: %d values: %d params: %d\n", splitAction.identifier, matches, match.fixed, match.values, match.params)
