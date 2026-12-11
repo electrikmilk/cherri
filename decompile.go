@@ -659,11 +659,17 @@ func decompTextValue(action *ShortcutAction) {
 	}
 
 	decompilingText = true
-	currentVariableValue = decompValue(action.WFWorkflowActionParameters["WFTextActionText"])
-	if currentVariableValue == "" {
-		currentVariableValue = "\"\""
+	var text = action.WFWorkflowActionParameters["WFTextActionText"]
+	if plainText, isPlain := text.(string); isPlain {
+		// Braces in a string always start a variable, but a raw string is written as it is.
+		if strings.ContainsAny(plainText, "{}") {
+			currentVariableValue = fmt.Sprintf("text('%s')", escapeRawString(plainText))
+		} else {
+			currentVariableValue = decompValue(plainText)
+		}
 	} else {
-		currentVariableValue = fmt.Sprintf("\"%s\"", escapeString(strings.Trim(currentVariableValue, "\"")))
+		// Text with variables is escaped but not quoted while text is decompiled.
+		currentVariableValue = fmt.Sprintf("\"%s\"", decompValue(text))
 	}
 	checkConstantLiteral(action)
 	decompilingText = false
