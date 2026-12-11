@@ -162,4 +162,11 @@ if @afterNil != "after" {
     mustOutput("❌ FAIL: code after a comparison to nil - got {@afterNil}, expected 'after'", "❌ FAIL: code after a comparison to nil - got {@afterNil}, expected 'after'")
 }
 
+// the constant is named like the action in its condition
+@items = ["a", "b", "c"]
+const Count = count(@items) > 2 ? "many" : "few"
+if Count != "many" {
+    mustOutput("❌ FAIL: constant named like its condition action - got {Count}, expected 'many'", "❌ FAIL: constant named like its condition action - got {Count}, expected 'many'")
+}
+
 show("✅ All tests passed")

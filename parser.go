@@ -1901,6 +1901,13 @@ func collectConditionalAfterValue(valueType *tokenType, value *any, until rune, 
 		parserError("'??' checks that the value on its left has any value and cannot follow '!'.")
 	}
 
+	// The constant is only registered once its If ends, so its name is held until then for the actions of the
+	// conditions and branches.
+	if outputName == "" {
+		outputName = reserveOutputName("If Result")
+	} else {
+		variables[outputName] = varValue{constant: true}
+	}
 	valueToReference(valueType, value)
 	if *valueType != Variable {
 		parserError(fmt.Sprintf("Cannot check a %s value. Put a variable, constant or action call first.", *valueType))
@@ -1910,9 +1917,6 @@ func collectConditionalAfterValue(valueType *tokenType, value *any, until rune, 
 	}
 	first.arguments = []actionArgument{{valueType: *valueType, value: *value}}
 
-	if outputName == "" {
-		outputName = reserveOutputName("If Result")
-	}
 	var group = groupStatement(Conditional, &outputName)
 
 	skipInlineWhitespace()
@@ -2038,12 +2042,6 @@ var literalOutputs = map[tokenType]struct {
 // appendBranch makes the last action of a branch output the value, as an If outputs the last action of its branch.
 // It returns the type of the output.
 func appendBranch(group controlFlowGroup, valueType tokenType, value any) (outputType tokenType) {
-	// The constant is only registered once its If ends, so its name is held while the branch action is named.
-	if _, registered := variables[group.identifier]; !registered {
-		variables[group.identifier] = varValue{constant: true}
-		defer delete(variables, group.identifier)
-	}
-
 	if literal, isLiteral := literalOutputs[valueType]; isLiteral {
 		insertInlineReference(checkDuplicateReferenceName(literal.name), &valueType, &value)
 		return literal.outputType
