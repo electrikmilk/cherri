@@ -46,6 +46,7 @@ The primary goal is to make it practical to create large Shortcut projects (with
 
 ### Resources
 
+- 🤖 [Agent Skill](https://github.com/electrikmilk/cherri-skill)
 - 🍒 [Cherri VSCode Extension](https://marketplace.visualstudio.com/items?itemName=electrikmilk.cherri-vscode-extension)
 - 🛝 [Playground](https://playground.cherrilang.org/) - Try out Cherri on any platform, preview the result, and export signed Shortcuts
 - 🖥️ [macOS IDE](https://github.com/electrikmilk/cherri-macos-app) - Defines Cherri file type, write and build Shortcuts on Mac with a GUI
