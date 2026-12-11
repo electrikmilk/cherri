@@ -993,9 +993,11 @@ func collectArgument(argIndex *int, param *parameterDefinition, paramsSize *int)
 func endOfNextItem(closing rune) rune {
 	var depth int
 	var quote rune
-	for offset := 0; next(offset) != -1; offset++ {
+	for offset := 0; ; offset++ {
 		var ahead = next(offset)
 		switch {
+		case ahead == -1:
+			return closing
 		case quote != 0 && ahead == '\\':
 			offset++
 		case quote != 0:
@@ -1014,8 +1016,6 @@ func endOfNextItem(closing rune) rune {
 			return closing
 		}
 	}
-
-	return closing
 }
 
 func collectComment() {
