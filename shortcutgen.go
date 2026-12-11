@@ -872,11 +872,20 @@ func makeConditionalAction(t *token) {
 			conditionParams(cond, conditionalParams)
 		}
 	case EndClosure:
-		conditionalParams["UUID"] = createUUIDReference(t.value.(string))
+		endGroupParams(conditionalParams, t.value.(string))
 		conditionalParams["WFControlFlowMode"] = endStatement
 	}
 
 	addStdAction("conditional", conditionalParams)
+}
+
+// endGroupParams gives the end of a control flow group its output. Generated output names have a space, which no
+// identifier has, and are the ones Shortcuts names itself.
+func endGroupParams(params map[string]any, outputName string) {
+	params["UUID"] = createUUIDReference(outputName)
+	if !strings.Contains(outputName, " ") {
+		params["CustomOutputName"] = outputName
+	}
 }
 
 func conditionParams(cond WFConditions, params map[string]any) {
@@ -1010,7 +1019,7 @@ func makeMenuAction(t *token) {
 	}
 	if t.valueType == EndClosure {
 		menuParams["WFControlFlowMode"] = endStatement
-		menuParams["UUID"] = createUUIDReference(t.value.(string))
+		endGroupParams(menuParams, t.value.(string))
 	}
 	if t.valueType != EndClosure {
 		if t.valueType != Nil {
@@ -1123,7 +1132,7 @@ func makeRepeatAction(t *token) {
 		"GroupingIdentifier": t.ident,
 	}
 	if controlFlowMode == endStatement {
-		repeatParams["UUID"] = createUUIDReference(t.value.(string))
+		endGroupParams(repeatParams, t.value.(string))
 	}
 	if controlFlowMode == startStatement {
 		repeatParams["WFRepeatCount"] = paramValue(actionArgument{
@@ -1145,7 +1154,7 @@ func makeRepeatEachAction(t *token) {
 		"GroupingIdentifier": t.ident,
 	}
 	if controlFlowMode == endStatement {
-		repeatEachParams["UUID"] = createUUIDReference(t.value.(string))
+		endGroupParams(repeatEachParams, t.value.(string))
 	}
 	if controlFlowMode == startStatement {
 		repeatEachParams["WFInput"] = paramValue(actionArgument{
