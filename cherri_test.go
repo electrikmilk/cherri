@@ -185,7 +185,6 @@ func TestDecomp(t *testing.T) {
 var roundTripGaps = map[string]string{
 	"functions":          "functions are not decompiled",
 	"numbers":            "Undefined reference 'Expression4'",
-	"date-comparisons":   "Invalid conditional 1000",
 	"standard":           "functions are not decompiled",
 	"arrays":             "Undefined reference 'lastItemReference'",
 	"dictionary":         "Illegal character 'k'",
