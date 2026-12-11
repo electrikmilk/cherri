@@ -479,7 +479,8 @@ func collectValue(valueType *tokenType, value *any, until rune) {
 	switch {
 	case intChar(char):
 		*valueType = Integer
-		if strings.Contains(ahead, ".") {
+		var line, _, _ = strings.Cut(ahead, "\n")
+		if strings.Contains(line, ".") {
 			*valueType = Float
 		}
 		collectIntegerValue(valueType, value)
