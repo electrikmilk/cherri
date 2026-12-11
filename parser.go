@@ -987,14 +987,35 @@ func collectArgument(argIndex *int, param *parameterDefinition, paramsSize *int)
 	return
 }
 
-// endOfNextItem finds where the next argument, array item or dictionary item ends. The last one has no comma
-// after it, so looking ahead for one would run past the closing bracket into whatever comes after.
-func endOfNextItem(closing rune) (until rune) {
-	until = closing
-	if strings.Contains(lookAheadUntil(closing), ",") {
-		until = ','
+// endOfNextItem finds where the next argument, array item or dictionary item ends: at the comma that separates it from
+// the next one, or at the closing bracket of its list when it is the last. Strings and brackets inside the item can
+// hold either, so they are skipped.
+func endOfNextItem(closing rune) rune {
+	var depth int
+	var quote rune
+	for offset := 0; next(offset) != -1; offset++ {
+		var ahead = next(offset)
+		switch {
+		case quote != 0 && ahead == '\\':
+			offset++
+		case quote != 0:
+			if ahead == quote {
+				quote = 0
+			}
+		case ahead == '"' || ahead == '\'':
+			quote = ahead
+		case strings.ContainsRune("([{", ahead):
+			depth++
+		case depth > 0 && strings.ContainsRune(")]}", ahead):
+			depth--
+		case depth == 0 && ahead == ',':
+			return ','
+		case depth == 0 && strings.ContainsRune(")]}", ahead):
+			return closing
+		}
 	}
-	return
+
+	return closing
 }
 
 func collectComment() {
@@ -1842,14 +1863,11 @@ func negationAhead() bool {
 }
 
 // valueEndsAt reports whether the value being collected ends offset characters ahead of the cursor, which is at the
-// rune its caller expects it to end at, or where its line or block ends. An item of a list ends at its separator or
-// closing bracket, which endOfNextItem can misjudge when a string or call holds a comma or bracket.
+// rune its caller expects it to end at (see endOfNextItem), or where its line or block ends.
 func valueEndsAt(offset int, until rune) bool {
 	switch next(offset) {
 	case until, '\n', '}', -1:
 		return true
-	case ',', ')', ']':
-		return strings.ContainsRune(",)]}", until)
 	}
 
 	return commentStartAhead(offset)
