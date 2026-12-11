@@ -1104,6 +1104,7 @@ func matchConditionOperator(number int) tokenType {
 	for conditionCode, quantityCode := range quantityConditions {
 		if quantityCode == number {
 			number = conditionCode
+			break
 		}
 	}
 	for operator, cond := range conditions {

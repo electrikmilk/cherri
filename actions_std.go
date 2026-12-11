@@ -44,6 +44,36 @@ var windowSortOrders = map[string]string{
 // The key determines the identifier of the identifier that must be used in the syntax, it's value defines its behavior, etc. using an actionDefinition.
 var actions = map[string]*actionDefinition{
 	"createAlarm": {
+		decomp: func(action *ShortcutAction) (arguments []string) {
+			var params = action.WFWorkflowActionParameters
+			var days = "nil"
+			if repeats, hasRepeats := params["repeats"].([]interface{}); hasRepeats {
+				var dayNames []string
+				for _, repeat := range repeats {
+					var repeatDay, _ = repeat.(map[string]interface{})
+					dayNames = append(dayNames, decompValue(repeatDay["value"]))
+				}
+				days = "[" + strings.Join(dayNames, ", ") + "]"
+			}
+
+			var allowsSnooze, open = "true", "true"
+			if snooze, hasSnooze := params["allowsSnooze"]; hasSnooze {
+				allowsSnooze = decompValue(snooze)
+			}
+			if openWhenRun, hasOpen := params["OpenWhenRun"]; hasOpen {
+				open = decompValue(openWhenRun)
+			}
+
+			// The arguments are positional, so the ones after the last that is not its default are left out.
+			arguments = []string{decompValue(params["name"]), decompValue(params["dateComponents"]), allowsSnooze, days, open}
+			var defaults = []string{"", "", "true", "nil", "true"}
+			for len(arguments) > 2 && end(arguments) == end(defaults) {
+				arguments = arguments[:len(arguments)-1]
+				defaults = defaults[:len(defaults)-1]
+			}
+
+			return
+		},
 		check: func(args []actionArgument, _ *actionDefinition) {
 			if len(args) < 4 || args[3].valueType == Nil {
 				return
