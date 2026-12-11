@@ -253,7 +253,7 @@ func roundTripProblem(t *testing.T, binary string, original string, dir string) 
 
 	var decompiled, decompiledErr = filepath.Glob(filepath.Join(dir, "*.cherri"))
 	if decompiledErr != nil || len(decompiled) != 1 {
-		t.Fatalf("expected one decompiled file in %s, found %v", dir, decompiled)
+		return fmt.Sprintf("expected one decompiled file in %s, found %v", dir, decompiled)
 	}
 	var compileOutput, compileErr = exec.Command(binary, decompiled[0], "--skip-sign", "--no-ansi").CombinedOutput()
 	if compileErr != nil {
@@ -263,7 +263,7 @@ func roundTripProblem(t *testing.T, binary string, original string, dir string) 
 	// The recompiled shortcut is named by the decompiled #define name.
 	var recompiled, recompiledErr = filepath.Glob(filepath.Join(dir, "*"+unsignedEnd))
 	if recompiledErr != nil || len(recompiled) != 1 {
-		t.Fatalf("expected one recompiled shortcut in %s, found %v", dir, recompiled)
+		return fmt.Sprintf("expected one recompiled shortcut in %s, found %v", dir, recompiled)
 	}
 
 	var originalActions = roundTripActionIdentifiers(t, original)

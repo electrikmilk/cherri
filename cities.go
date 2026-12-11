@@ -150,9 +150,9 @@ func decompWorldClockCity(value any) string {
 			return decompValue(name)
 		}
 	}
-	handle(fmt.Errorf("unknown world clock city '%s'", identifier))
+	decompWarning(fmt.Sprintf("Unknown world clock city '%s', writing the value as it is.", identifier))
 
-	return ""
+	return decompValue(value)
 }
 
 // decompWorldClockCities writes the value of cities in a plist as an array, which Shortcuts stores as a single city
