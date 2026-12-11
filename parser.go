@@ -518,7 +518,7 @@ func collectValue(valueType *tokenType, value *any, until rune) {
 		*value = false
 	case tokenAhead(Nil):
 		*valueType = Nil
-		advanceUntil(until)
+		skipInlineWhitespace()
 	case negationAhead():
 		// `!value` is the "does not have any value" condition, as in `if !@a { }`, so only
 		// collectConditionalAfterValue accepts it.

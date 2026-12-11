@@ -155,4 +155,11 @@ if pairValue.text != "a, b" {
     mustOutput("❌ FAIL: ternary in a dictionary - got {pairValue}, expected 'a, b'", "❌ FAIL: ternary in a dictionary - got {pairValue}, expected 'a, b'")
 }
 
+// nil must not hide what follows it
+const comparedToNil = @name == nil
+@afterNil = "after"
+if @afterNil != "after" {
+    mustOutput("❌ FAIL: code after a comparison to nil - got {@afterNil}, expected 'after'", "❌ FAIL: code after a comparison to nil - got {@afterNil}, expected 'after'")
+}
+
 show("✅ All tests passed")
