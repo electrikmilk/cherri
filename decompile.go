@@ -1073,6 +1073,11 @@ func decompConditions(action *ShortcutAction) {
 }
 
 func matchConditionOperator(number int) tokenType {
+	for conditionCode, quantityCode := range quantityConditions {
+		if quantityCode == number {
+			number = conditionCode
+		}
+	}
 	for operator, cond := range conditions {
 		if cond == number {
 			return operator
@@ -1097,17 +1102,30 @@ func decompCondition(condition map[string]interface{}, action *ShortcutAction) {
 		return
 	}
 
-	code.WriteString(fmt.Sprintf(" %s ", conditionalOperator))
+	code.WriteString(fmt.Sprintf(" %s", conditionalOperator))
+	for _, value := range decompConditionValues(condition) {
+		code.WriteString(" " + value)
+	}
+}
 
+// decompConditionValues returns the values a condition compares with, in the order they are written.
+func decompConditionValues(condition map[string]interface{}) (values []string) {
 	if condition["WFNumberValue"] != nil && condition["WFNumberValue"] != "" {
 		if stringValue, isString := condition["WFNumberValue"].(string); isString {
-			code.WriteString(decompValue(parseNumberString(stringValue)))
+			values = append(values, decompValue(parseNumberString(stringValue)))
 		} else {
-			code.WriteString(decompValue(condition["WFNumberValue"]))
+			values = append(values, decompValue(condition["WFNumberValue"]))
 		}
 	} else if _, foundStr := condition["WFConditionalActionString"]; foundStr {
-		code.WriteString(decompValue(condition["WFConditionalActionString"]))
+		values = append(values, decompValue(condition["WFConditionalActionString"]))
 	}
+	for _, key := range []string{"WFDate", "WFDuration", "WFAnotherDate"} {
+		if condition[key] != nil {
+			values = append(values, decompValue(condition[key]))
+		}
+	}
+
+	return
 }
 
 type DictionaryActionParameters struct {

@@ -620,6 +620,13 @@ var conditions = map[tokenType]int{
 	IsToday:        1002,
 }
 
+// quantityConditions are the codes Shortcuts uses for a condition that compares with a quantity, by the code of the
+// condition it replaces.
+var quantityConditions = map[int]int{
+	conditions[GreaterThan]: 1000,
+	conditions[LessThan]:    1001,
+}
+
 var conditionFilterPrefixes = map[tokenType]int{
 	Or:  0,
 	And: 1,

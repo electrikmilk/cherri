@@ -931,11 +931,8 @@ func singleConditionParam(param WFConditionParam, params map[string]any) {
 func makeConditionParam(cond condition) WFConditionParam {
 	var conditionCode = cond.condition
 	if len(cond.arguments) > 1 && cond.arguments[1].valueType == Quantity {
-		switch conditionCode {
-		case conditions[GreaterThan]:
-			conditionCode = 1000
-		case conditions[LessThan]:
-			conditionCode = 1001
+		if quantityCode, found := quantityConditions[conditionCode]; found {
+			conditionCode = quantityCode
 		}
 	}
 
