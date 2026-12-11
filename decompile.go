@@ -126,9 +126,12 @@ var appendedVariables map[string]bool
 
 func mapVariables() {
 	appendedVariables = make(map[string]bool)
+	var previousUUID string
 	for _, action := range shortcut.WFWorkflowActions {
 		currentAction.identifier = action.WFWorkflowActionIdentifier
 		var params = action.WFWorkflowActionParameters
+		var lastUUID = previousUUID
+		previousUUID, _ = params[UUID].(string)
 		if action.WFWorkflowActionIdentifier == SetVariableIdentifier || action.WFWorkflowActionIdentifier == AppendVariableIdentifier {
 			var varName = params["WFVariableName"].(string)
 			sanitizeIdentifier(&varName)
@@ -142,7 +145,9 @@ func mapVariables() {
 			if action.WFWorkflowActionParameters["WFInput"] != nil {
 				var wfInput WFInput
 				mapToStruct(action.WFWorkflowActionParameters["WFInput"], &wfInput)
-				if _, found := uuids[wfInput.Value.OutputUUID]; !found {
+				// Only the value of the action right before is written as part of the statement. An earlier one is a
+				// constant that the statement reads.
+				if wfInput.Value.OutputUUID == lastUUID {
 					varUUIDs = append(varUUIDs, wfInput.Value.OutputUUID)
 				}
 			}
@@ -746,22 +751,20 @@ func decompVariable(action *ShortcutAction) {
 	sanitizeIdentifier(&variableName)
 	newCodeLine(fmt.Sprintf("@%s", variableName))
 
-	if currentVariableValue != "" {
-		code.WriteRune(' ')
-		if action.WFWorkflowActionIdentifier == AppendVariableIdentifier {
-			code.WriteString("+= ")
-		} else {
-			code.WriteString("= ")
-		}
+	var operator = "="
+	if action.WFWorkflowActionIdentifier == AppendVariableIdentifier {
+		operator = "+="
+	}
 
-		code.WriteString(currentVariableValue)
+	if currentVariableValue != "" {
+		code.WriteString(fmt.Sprintf(" %s %s", operator, currentVariableValue))
 	} else if action.WFWorkflowActionParameters["WFInput"] == nil && appendedVariables[variableName] {
 		// The compiler only appends to a variable it knows is an array, and writes an empty one with no input.
 		code.WriteString(" = []")
 	} else {
 		var decompInput = decompValue(action.WFWorkflowActionParameters["WFInput"])
 		if decompInput != "" {
-			code.WriteString(fmt.Sprintf(" = %s", decompInput))
+			code.WriteString(fmt.Sprintf(" %s %s", operator, decompInput))
 		}
 	}
 
