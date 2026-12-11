@@ -1,3 +1,4 @@
+#include 'actions/calendar'
 #include 'actions/location'
 #define color red
 #define glyph apple
@@ -5,7 +6,7 @@
 #question WhatShouldTheFirstPromptAsk "What should the first prompt ask?" "Hello?"
 #question WhoIsIt "Who is it?" "me"
 #question EnterTheSettings "Enter the settings" {
-	"url": ""
+	"url": nil
 }
 
 const hello = prompt(WhatShouldTheFirstPromptAsk)
@@ -14,7 +15,7 @@ const location = location(Ask)
 @urls = url("https://google.com", "https://apple.com", "https://cherrilang.org")
 @int = 42
 @dict = {
-	"key": "",
+	"key": nil,
 	"key2": "value",
 	"key3": false,
 	"key4": "{@int}",
@@ -66,12 +67,26 @@ alert("Title", "Message")
 alert("No title")
 confirm("No title")
 confirm("No button setting")
-show(@var)
+show("{@var}")
 
 repeat _ for 3 {
 }
 
 for _ in @list {
+}
+
+repeat index for 2 {
+	repeat index2 for 3 {
+		show("i={index2}")
+		show("i={index}")
+	}
+}
+
+for _ in @list {
+	for item2, index2 in @list {
+		show("i={item2}")
+		show("i={index2}")
+	}
 }
 @val = @dict['key2']
 const settings = dictionary(EnterTheSettings)
@@ -81,3 +96,38 @@ const largeInteger = 9007199254740993
 const emptyNumber = nil
 const largeFloatSum = 0.000001 + 3000000.0
 run("Snack Tracker", @val)
+@withoutFile = {
+	"kept": "yes",
+	"unchosen": nil
+}
+const InlineSource = list("a", "b")
+show("{InlineSource}")
+@assigned = list("c")
+
+repeat _ for 2 {
+}
+
+const RepeatResults = repeat _ for 2 {
+}
+
+for _ in RepeatResults {
+}
+currentDate()
+wait(Ask: 'How long\'s the wait?')
+@emptyValues = {
+	"emptyArray": [],
+	"emptyNumber": nil,
+	"emptyText": nil,
+	"list": [
+		nil,
+		nil
+	],
+	"noValue": nil
+}
+const Text2 = "unread text"
+@unreadCopy = @emptyValues
+const Number1 = 5
+const Calculation = 2 * 3
+const Dictionary1 = {}
+@copy2 = @emptyValues
+number(@copy2)

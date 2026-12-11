@@ -7,6 +7,7 @@ package main
 import (
 	"encoding/base64"
 	"fmt"
+	"maps"
 	"os"
 	"regexp"
 	"slices"
@@ -29,6 +30,14 @@ var fileLabelsMap = map[string]int{
 	"blue":   4,
 	"purple": 3,
 	"gray":   1,
+}
+
+// windowSortOrders are the sort orders of getWindows that the compiler writes for asc and desc, by sort property.
+var windowSortOrders = map[string]string{
+	"A to Z":         "asc",
+	"Z to A":         "desc",
+	"Biggest First":  "asc",
+	"Smallest First": "desc",
 }
 
 // actions is the data structure that determines every action the compiler knows about.
@@ -77,6 +86,9 @@ var actions = map[string]*actionDefinition{
 		},
 	},
 	"addWorldClock": {
+		decomp: func(action *ShortcutAction) (arguments []string) {
+			return decompWorldClockArguments(decompWorldClockCity(action.WFWorkflowActionParameters["city"]), action)
+		},
 		appendParamsFunc: func(args []actionArgument) map[string]any {
 			if len(args) == 0 {
 				return nil
@@ -88,6 +100,9 @@ var actions = map[string]*actionDefinition{
 		},
 	},
 	"removeWorldClock": {
+		decomp: func(action *ShortcutAction) (arguments []string) {
+			return decompWorldClockArguments(decompWorldClockCities(action.WFWorkflowActionParameters["entities"]), action)
+		},
 		check: checkWorldClockCities,
 		appendParamsFunc: func(args []actionArgument) map[string]any {
 			if len(args) == 0 {
@@ -100,6 +115,9 @@ var actions = map[string]*actionDefinition{
 		},
 	},
 	"getCityTime": {
+		decomp: func(action *ShortcutAction) []string {
+			return []string{decompWorldClockCity(action.WFWorkflowActionParameters["city"])}
+		},
 		appendParamsFunc: func(args []actionArgument) map[string]any {
 			if len(args) == 0 {
 				return nil
@@ -175,6 +193,19 @@ var actions = map[string]*actionDefinition{
 		},
 	},
 	"labelFile": {
+		decomp: func(action *ShortcutAction) (arguments []string) {
+			arguments = append(arguments, decompValue(action.WFWorkflowActionParameters["WFInput"]))
+
+			var colorNumber, _ = action.WFWorkflowActionParameters["WFLabelColorNumber"].(uint64)
+			for color, number := range fileLabelsMap {
+				if uint64(number) == colorNumber {
+					return append(arguments, decompValue(color))
+				}
+			}
+			decompError("Unknown file label color", action)
+
+			return
+		},
 		appendParamsFunc: func(args []actionArgument) map[string]any {
 			if len(args) == 0 {
 				return map[string]any{}
@@ -425,21 +456,18 @@ var actions = map[string]*actionDefinition{
 		check: func(args []actionArgument, definition *actionDefinition) {
 			replaceAppIDs(args, definition)
 		},
-		makeParams: func(args []actionArgument) (params map[string]any) {
-			params = make(map[string]any)
-
-			params["WFAskToSaveChanges"] = false
-
+		makeParams: func(args []actionArgument) map[string]any {
 			if args[0].valueType == Variable {
-				params["WFApp"] = argumentValue(args, 0)
-				return
+				return map[string]any{
+					"WFApp": argumentValue(args, 0),
+				}
 			}
 
-			params["WFApp"] = map[string]any{
-				"BundleIdentifier": argumentValue(args, 0),
+			return map[string]any{
+				"WFApp": map[string]any{
+					"BundleIdentifier": argumentValue(args, 0),
+				},
 			}
-
-			return
 		},
 		decomp: func(action *ShortcutAction) (arguments []string) {
 			return decompAppAction("WFApp", action)
@@ -483,19 +511,19 @@ var actions = map[string]*actionDefinition{
 			}
 		},
 		decomp: func(action *ShortcutAction) (arguments []string) {
-			var splitRatio = decompValue(action.WFWorkflowActionParameters["WFAppRatio"])
-
-			var ratio = "half"
-			switch splitRatio {
-			case "½ + ½":
-				ratio = "half"
-			case "⅓ + ⅔":
-				ratio = "thirdByTwo"
-			}
-
-			arguments = append(arguments, fmt.Sprintf("\"%s\"", ratio))
 			arguments = append(arguments, decompAppAction("WFPrimaryAppIdentifier", action)...)
 			arguments = append(arguments, decompAppAction("WFSecondaryAppIdentifier", action)...)
+
+			var ratio = action.WFWorkflowActionParameters["WFAppRatio"]
+			switch ratio {
+			case nil:
+			case "½ + ½":
+				arguments = append(arguments, "\"half\"")
+			case "⅓ + ⅔":
+				arguments = append(arguments, "\"thirdByTwo\"")
+			default:
+				arguments = append(arguments, decompValue(ratio))
+			}
 
 			return
 		},
@@ -511,8 +539,12 @@ var actions = map[string]*actionDefinition{
 		decomp: func(action *ShortcutAction) (arguments []string) {
 			if action.WFWorkflowActionParameters["target"] != nil {
 				var workflow = action.WFWorkflowActionParameters["target"].(map[string]interface{})
-				var title = workflow["title"].(map[string]interface{})
-				arguments = append(arguments, decompValue(title["key"]))
+				// The compiler writes the title as text, but it can also be a dictionary that holds it under key.
+				if title, isLocalized := workflow["title"].(map[string]interface{}); isLocalized {
+					arguments = append(arguments, decompValue(title["key"]))
+					return
+				}
+				arguments = append(arguments, decompValue(workflow["title"]))
 			}
 			return
 		},
@@ -534,10 +566,11 @@ var actions = map[string]*actionDefinition{
 			}
 		},
 		decomp: func(action *ShortcutAction) (arguments []string) {
-			if action.WFWorkflowActionParameters["WFInput"] != nil {
-				arguments = append(arguments, decompValue(action.WFWorkflowActionParameters["WFInput"]))
+			// The input is required, so running with no input is written as nil.
+			if action.WFWorkflowActionParameters["WFInput"] == nil {
+				return []string{"nil"}
 			}
-			return
+			return []string{decompValue(action.WFWorkflowActionParameters["WFInput"])}
 		},
 	},
 	"run": {
@@ -614,6 +647,25 @@ var actions = map[string]*actionDefinition{
 		},
 	},
 	"getWindows": {
+		decomp: func(action *ShortcutAction) (arguments []string) {
+			var order = action.WFWorkflowActionParameters["WFContentItemSortOrder"]
+			if orderName, isName := order.(string); isName {
+				if direction, isDirection := windowSortOrders[orderName]; isDirection {
+					order = direction
+				}
+			}
+
+			arguments = []string{
+				decompValue(action.WFWorkflowActionParameters["WFContentItemSortProperty"]),
+				decompValue(order),
+				decompValue(action.WFWorkflowActionParameters["WFContentItemLimitNumber"]),
+			}
+			for len(arguments) > 0 && arguments[len(arguments)-1] == "nil" {
+				arguments = arguments[:len(arguments)-1]
+			}
+
+			return
+		},
 		appendParamsFunc: func(args []actionArgument) (params map[string]any) {
 			if len(args) == 0 {
 				return map[string]any{}
@@ -1059,54 +1111,86 @@ func includeStandardActions() {
 }
 
 // checkMissingStandardInclude returns the include statement that defines the action when parsing,
-// and adds the include to the decompiled source otherwise.
+// and adds the include to the decompiled source otherwise. When decompiling an action that no standard include
+// defines, its app's actions are imported from the ToolKit database instead.
 func checkMissingStandardInclude(identifier *string, parsing bool) (requiredInclude string) {
-	if !parsing && !args.Using("no-toolkit") {
-		connectToolkitDB()
-		var identifiers = strings.Split(*identifier, ".")
-		identifiers = append(identifiers[:3], identifiers[4:]...)
-		var baseIdentifier = strings.Join(identifiers, ".")
-
-		var containerId, containerErr = getContainerIdByIdentifier(&baseIdentifier)
-		if containerErr == nil {
-			var containerName, containerErr = getContainerName(&containerId)
-			importActions(baseIdentifier)
-			if containerErr == nil {
-				popLine(fmt.Sprintf("#import '%s'", containerName))
-			} else {
-				popLine(fmt.Sprintf("#import '%s'", baseIdentifier))
-			}
-
-			return ""
-		}
-	}
-
 	for _, actionInclude := range actionIncludes {
 		if slices.Contains(included, fmt.Sprintf("actions/%s", actionInclude)) {
 			continue
 		}
+		var definedBefore = maps.Clone(actions)
 		prependGeneratedLines(fmt.Sprintf("#include 'actions/%s'\n", actionInclude))
 		resetParse()
 		handleIncludes()
 		handleActionDefinitions()
 
 		if !parsing {
+			// An include that does not define this action stays loaded, so the include of each action it defines
+			// is recorded to be written when one of them is decompiled.
+			for name, definition := range actions {
+				if definedBefore[name] != definition {
+					standardActionIncludes[name] = actionInclude
+				}
+			}
 			mapSplitActions()
 		}
 
-		var _, nameErr = getActionNameByIdentifier(identifier)
+		var name, nameErr = getActionNameByIdentifier(identifier)
 		if nameErr != nil {
 			continue
 		}
 
-		var includeStatement = fmt.Sprintf("#include 'actions/%s'", actionInclude)
 		if parsing {
-			return includeStatement
+			return fmt.Sprintf("#include 'actions/%s'", actionInclude)
 		}
-		popLine(includeStatement)
-		break
+		writeStandardInclude(name)
+		return ""
 	}
+
+	if !parsing && !args.Using("no-toolkit") {
+		importToolkitActions(identifier)
+	}
+
 	return ""
+}
+
+// standardActionIncludes holds the standard include that defines each action loaded while decompiling.
+var standardActionIncludes map[string]string
+
+// writtenStandardIncludes holds the standard includes written to the decompiled source.
+var writtenStandardIncludes map[string]bool
+
+// writeStandardInclude adds the standard include that defines the action called name to the decompiled source,
+// if it has not been added yet.
+func writeStandardInclude(name string) {
+	var actionInclude, found = standardActionIncludes[name]
+	if !found || writtenStandardIncludes[actionInclude] {
+		return
+	}
+	writtenStandardIncludes[actionInclude] = true
+	popLine(fmt.Sprintf("#include 'actions/%s'", actionInclude))
+}
+
+// importToolkitActions imports the actions of the app that the action identifier belongs to from the ToolKit
+// database, and adds the import to the decompiled source.
+func importToolkitActions(identifier *string) {
+	connectToolkitDB()
+	// An app action's identifier is the app's bundle identifier followed by the action's name.
+	var identifiers = strings.Split(*identifier, ".")
+	var baseIdentifier = strings.Join(identifiers[:len(identifiers)-1], ".")
+
+	var containerId, containerErr = getContainerIdByIdentifier(&baseIdentifier)
+	if containerErr != nil {
+		return
+	}
+
+	var containerName, nameErr = getContainerName(&containerId)
+	importActions(baseIdentifier)
+	if nameErr != nil {
+		popLine(fmt.Sprintf("#import '%s'", baseIdentifier))
+		return
+	}
+	popLine(fmt.Sprintf("#import '%s'", containerName))
 }
 
 func getActionNameByIdentifier(identifier *string) (name string, err error) {
@@ -1355,6 +1439,16 @@ func appendSetMultitaskingModeParam(title, identifier, symbol string) map[string
 	}
 }
 
+// decompWorldClockArguments returns the arguments of a world clock action, the cities then whether to open the clock.
+func decompWorldClockArguments(cities string, action *ShortcutAction) (arguments []string) {
+	arguments = append(arguments, cities)
+	if showWhenRun, found := action.WFWorkflowActionParameters["OpenWhenRun"]; found {
+		arguments = append(arguments, decompValue(showWhenRun))
+	}
+
+	return
+}
+
 func decompAppAction(key string, action *ShortcutAction) (arguments []string) {
 	var value = action.WFWorkflowActionParameters[key]
 	if value == nil {
@@ -1364,21 +1458,26 @@ func decompAppAction(key string, action *ShortcutAction) (arguments []string) {
 	case string:
 		return append(arguments, decompValue(typed))
 	case map[string]interface{}:
-		for k, bundle := range typed {
-			if k == "BundleIdentifier" {
-				arguments = append(arguments, fmt.Sprintf("\"%s\"", bundle))
-			}
-		}
+		arguments = append(arguments, decompApp(typed))
 	case []interface{}:
 		for _, app := range typed {
-			var bundleIdentifer = app.(map[string]interface{})["BundleIdentifier"]
-			arguments = append(arguments, fmt.Sprintf("\"%s\"", bundleIdentifer))
+			arguments = append(arguments, decompApp(app))
 		}
 	default:
 		decompError("Unknown app value type", action)
 	}
 
 	return
+}
+
+// decompApp writes an app as its bundle identifier, or as the variable that holds it.
+func decompApp(app any) string {
+	var appMap, isMap = app.(map[string]interface{})
+	if bundleIdentifier, hasBundleIdentifier := appMap["BundleIdentifier"]; isMap && hasBundleIdentifier {
+		return fmt.Sprintf("\"%s\"", bundleIdentifier)
+	}
+
+	return decompValue(app)
 }
 
 func decompInfiniteURLAction(action *ShortcutAction) (arguments []string) {

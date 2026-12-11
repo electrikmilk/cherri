@@ -9,11 +9,13 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 
 	"github.com/electrikmilk/args-parser"
 	"howett.net/plist"
@@ -36,7 +38,9 @@ func decompile(b []byte) {
 	uuids = make(map[string]string)
 	lastDuplicateOutputNames = make(map[string]string)
 	questions = make(map[string]*question)
-	controlFlowGroups = make(map[int]controlFlowGroup)
+	controlFlowOutputs = make(map[string]string)
+	standardActionIncludes = make(map[string]string)
+	writtenStandardIncludes = make(map[string]bool)
 
 	basename = strings.ReplaceAll(basename, " ", "_")
 	outputPath = getOutputPath(basename + ".cherri")
@@ -59,6 +63,7 @@ func decompile(b []byte) {
 	defineName()
 	decompileIcon()
 	mapImportQuestions()
+	mapLoopVariables()
 
 	decompileActions()
 	warnUnboundQuestions()
@@ -88,6 +93,9 @@ func mapIdentifiers() {
 	}
 }
 
+// controlFlowOutputs holds the output name of each block that is referenced, keyed by its grouping identifier.
+var controlFlowOutputs map[string]string
+
 func mapControlFlowOutputs() {
 	for _, action := range shortcut.WFWorkflowActions {
 		switch action.WFWorkflowActionIdentifier {
@@ -103,26 +111,21 @@ func mapControlFlowOutputs() {
 				continue
 			}
 
-			var groupName string
-			if params["UUID"] != nil {
-				var endingUUID = params["UUID"].(string)
-				if uuids[endingUUID] != "" {
-					groupName = uuids[endingUUID]
-				}
+			var endingUUID, hasUUID = params[UUID].(string)
+			var group, hasGroup = params["GroupingIdentifier"].(string)
+			if hasUUID && hasGroup && uuids[endingUUID] != "" {
+				controlFlowOutputs[group] = uuids[endingUUID]
 			}
-
-			controlFlowGroups[groupingIdx] = controlFlowGroup{
-				groupType:  Conditional,
-				identifier: groupName,
-			}
-			groupingIdx++
 		}
 	}
-	groupingIdx = 0
 }
 
 // Map out variables in the Shortcut and their UUIDs for later checks.
+// appendedVariables holds the variables that are appended to.
+var appendedVariables map[string]bool
+
 func mapVariables() {
+	appendedVariables = make(map[string]bool)
 	for _, action := range shortcut.WFWorkflowActions {
 		currentAction.identifier = action.WFWorkflowActionIdentifier
 		var params = action.WFWorkflowActionParameters
@@ -131,6 +134,9 @@ func mapVariables() {
 			sanitizeIdentifier(&varName)
 			if _, found := variables[varName]; !found {
 				variables[varName] = varValue{}
+			}
+			if action.WFWorkflowActionIdentifier == AppendVariableIdentifier {
+				appendedVariables[varName] = true
 			}
 
 			if action.WFWorkflowActionParameters["WFInput"] != nil {
@@ -298,28 +304,43 @@ type actionValue struct {
 
 var identifierMap map[string][]actionValue
 
-// mapSplitActions creates a map of actions that have been split into a few actions to reduce the number of arguments.
+// actionIdentifiers returns the plist identifiers the action defined as call is written as.
+func actionIdentifiers(call string, definition *actionDefinition) []string {
+	var identifier = strings.ToLower(call)
+	if definition.identifier != "" {
+		identifier = definition.identifier
+	}
+	var appIdentifier = "is.workflow.actions"
+	if definition.appIdentifier != "" {
+		appIdentifier = definition.appIdentifier
+	}
+
+	var identifiers = []string{fmt.Sprintf("%s.%s", appIdentifier, identifier)}
+	if definition.overrideIdentifier != "" {
+		identifiers = append(identifiers, definition.overrideIdentifier)
+	}
+
+	return identifiers
+}
+
+// mapSplitActions creates a map by plist identifier of actions that have been split into a few actions to reduce the
+// number of arguments.
 func mapSplitActions() {
 	if identifierMap == nil {
 		identifierMap = make(map[string][]actionValue)
 	}
-	for identifier, action := range actions {
-		var ident = action.identifier
-		if action.identifier == "" {
-			ident = identifier
-		}
-
-		ident = strings.ToLower(ident)
-
+	for call, action := range actions {
 		var splitActionValue = actionValue{
-			identifier: identifier,
+			identifier: call,
 			definition: action,
 		}
-		if identifierMap[ident] != nil && slices.Contains(identifierMap[ident], splitActionValue) {
-			continue
-		}
+		for _, identifier := range actionIdentifiers(call, action) {
+			if slices.Contains(identifierMap[identifier], splitActionValue) {
+				continue
+			}
 
-		identifierMap[ident] = append(identifierMap[ident], splitActionValue)
+			identifierMap[identifier] = append(identifierMap[identifier], splitActionValue)
+		}
 	}
 	for identifier, actions := range identifierMap {
 		if len(actions) < 2 {
@@ -505,6 +526,11 @@ func decompileActions() {
 		case "is.workflow.actions.dictionary":
 			decompDictionary(&action)
 		case "is.workflow.actions.math":
+			// calculate() sets the operation to … and holds its own operation, so it is not a basic expression.
+			if action.WFWorkflowActionParameters["WFMathOperation"] == "…" {
+				decompAction(&action)
+				break
+			}
 			decompBasicExpression(&action)
 		case "is.workflow.actions.calculateexpression":
 			decompExpression(&action)
@@ -536,21 +562,52 @@ func decompileActions() {
 var varUUIDs []string
 var constUUIDs []string
 
-// checkConstantLiteral determines if action should be written out on a new line as a constant and clear the current variable value.
+// literalOutputNames are the constant names given to values that nothing reads.
+var literalOutputNames = map[string]string{
+	"is.workflow.actions.gettext":             "Text",
+	"is.workflow.actions.number":              "Number",
+	"is.workflow.actions.dictionary":          "Dictionary",
+	"is.workflow.actions.math":                "Calculation",
+	"is.workflow.actions.calculateexpression": "Calculation",
+	"is.workflow.actions.getvalueforkey":      "DictionaryValue",
+}
+
+// checkConstantLiteral writes the current value as a constant, unless a variable statement takes it.
 func checkConstantLiteral(action *ShortcutAction) {
-	if _, found := action.WFWorkflowActionParameters[UUID]; !found {
+	var actionUUID, _ = action.WFWorkflowActionParameters[UUID].(string)
+	var isVariableValue = actionUUID != "" && slices.Contains(varUUIDs, actionUUID)
+	if isVariableValue && !slices.Contains(constUUIDs, actionUUID) {
 		return
 	}
-	var actionUUID = action.WFWorkflowActionParameters[UUID].(string)
-	if slices.Contains(varUUIDs, actionUUID) && !slices.Contains(constUUIDs, actionUUID) {
-		return
+
+	var outputName, isNamed = uuids[actionUUID]
+	if !isNamed {
+		if isVariableValue || nextTakesPreviousOutput() {
+			return
+		}
+
+		// A value is not a statement on its own, so one that nothing reads is still declared.
+		var unreadKey = fmt.Sprintf("unread%d", actionIndex)
+		mapUUID(unreadKey, literalOutputNames[action.WFWorkflowActionIdentifier])
+		outputName = uuids[unreadKey]
 	}
-	if outputName, found := uuids[actionUUID]; found {
-		newCodeLine(fmt.Sprintf("const %s = ", outputName))
-		code.WriteString(currentVariableValue)
-		code.WriteRune('\n')
-		currentVariableValue = ""
+
+	newCodeLine(fmt.Sprintf("const %s = ", outputName))
+	code.WriteString(currentVariableValue)
+	code.WriteRune('\n')
+	currentVariableValue = ""
+}
+
+// nextTakesPreviousOutput reports whether the next action is a variable statement with no input of its own.
+func nextTakesPreviousOutput() bool {
+	if actionIndex+1 >= len(shortcut.WFWorkflowActions) {
+		return false
 	}
+
+	var next = peekActions(1)
+	var isVariableStatement = next.WFWorkflowActionIdentifier == SetVariableIdentifier || next.WFWorkflowActionIdentifier == AppendVariableIdentifier
+
+	return isVariableStatement && next.WFWorkflowActionParameters["WFInput"] == nil
 }
 
 func makeConstantLiteral(action *ShortcutAction) {
@@ -569,10 +626,11 @@ func makeConstantLiteral(action *ShortcutAction) {
 func decompComment(action *ShortcutAction) {
 	var commentText = action.WFWorkflowActionParameters["WFCommentActionText"].(string)
 	if args.Using("comments") {
+		var rawText = escapeRawString(commentText)
 		if strings.Contains(commentText, "\n") {
-			newCodeLine(fmt.Sprintf("comment('\n%s\n')\n\n", commentText))
+			newCodeLine(fmt.Sprintf("comment('\n%s\n')\n\n", rawText))
 		} else {
-			newCodeLine(fmt.Sprintf("comment('%s')\n", commentText))
+			newCodeLine(fmt.Sprintf("comment('%s')\n", rawText))
 		}
 	}
 
@@ -608,20 +666,8 @@ func decompTextValue(action *ShortcutAction) {
 
 func decompNumberValue(action *ShortcutAction) (nonLiteral bool) {
 	var value = action.WFWorkflowActionParameters["WFNumberActionNumber"]
-	if mapValue, isMap := value.(map[string]interface{}); isMap {
-		var Value = mapValue["Value"].(map[string]interface{})
-		value = decompValue(value)
-
-		match, _ := regexp.MatchString("[0-9.]", value.(string))
-		if !match {
-			nonLiteral = true
-			return
-		}
-
-		if Value["Type"] == "ActionOutput" {
-			currentVariableValue = value.(string)
-		}
-		return
+	if _, isReference := value.(map[string]interface{}); isReference {
+		return true
 	}
 
 	var number any
@@ -709,6 +755,9 @@ func decompVariable(action *ShortcutAction) {
 		}
 
 		code.WriteString(currentVariableValue)
+	} else if action.WFWorkflowActionParameters["WFInput"] == nil && appendedVariables[variableName] {
+		// The compiler only appends to a variable it knows is an array, and writes an empty one with no input.
+		code.WriteString(" = []")
 	} else {
 		var decompInput = decompValue(action.WFWorkflowActionParameters["WFInput"])
 		if decompInput != "" {
@@ -749,10 +798,9 @@ func checkControlFlowOutput(action *ShortcutAction) bool {
 		fallthrough
 	case "is.workflow.actions.repeat.each":
 		if action.WFWorkflowActionParameters["WFControlFlowMode"].(uint64) == startStatement {
-			var group = controlFlowGroups[groupingIdx]
-			if group.identifier != "" {
-				newCodeLine(fmt.Sprintf("const %s = ", group.identifier))
-				groupingIdx++
+			var groupingIdentifier, _ = action.WFWorkflowActionParameters["GroupingIdentifier"].(string)
+			if output, found := controlFlowOutputs[groupingIdentifier]; found {
+				newCodeLine(fmt.Sprintf("const %s = ", output))
 				return true
 			}
 		}
@@ -774,20 +822,11 @@ func beginStatement(t tokenType, action *ShortcutAction) {
 }
 
 func decompMenu(action *ShortcutAction) {
-	if len(menus) == 0 {
-		menus = make(map[string][]varValue)
-	}
 	var controlFlowMode = action.WFWorkflowActionParameters["WFControlFlowMode"].(uint64)
-	var groupingUUID = action.WFWorkflowActionParameters["GroupingIdentifier"].(string)
 	switch controlFlowMode {
 	case startStatement:
 		beginStatement(Menu, action)
 
-		menus[groupingUUID] = []varValue{}
-		var items = action.WFWorkflowActionParameters["WFMenuItems"]
-		for _, item := range items.([]interface{}) {
-			menus[groupingUUID] = append(menus[groupingUUID], varValue{value: item})
-		}
 		code.WriteString(decompValue(action.WFWorkflowActionParameters["WFMenuPrompt"]))
 		code.WriteString(" {\n")
 		tabLevel++
@@ -795,17 +834,10 @@ func decompMenu(action *ShortcutAction) {
 		tabLevel--
 		newCodeLine("item ")
 
-		// Cases with an attributed title do not read their option but still consume it.
-		var menuItem varValue
-		if len(menus[groupingUUID]) > 0 {
-			menuItem = menus[groupingUUID][0]
-			menus[groupingUUID] = menus[groupingUUID][1:]
-		}
-
 		if attributedTitle, found := action.WFWorkflowActionParameters["WFMenuItemAttributedTitle"]; found {
 			code.WriteString(decompValue(attributedTitle))
-		} else if menuItem.value != nil {
-			code.WriteString(decompValue(menuItem.value))
+		} else {
+			code.WriteString(decompValue(action.WFWorkflowActionParameters["WFMenuItemTitle"]))
 		}
 		code.WriteString(":\n")
 		tabLevel++
@@ -821,7 +853,7 @@ func decompRepeat(action *ShortcutAction) {
 	case startStatement:
 		beginStatement(Repeat, action)
 
-		code.WriteString("_ for ")
+		code.WriteString(loopIdentifier(loopIndexIdentifiers, actionIndex) + " for ")
 
 		code.WriteString(decompValue(action.WFWorkflowActionParameters["WFRepeatCount"]))
 
@@ -839,7 +871,11 @@ func decompFor(action *ShortcutAction) {
 	case startStatement:
 		beginStatement(RepeatWithEach, action)
 
-		code.WriteString("_ in ")
+		var identifiers = loopIdentifier(loopItemIdentifiers, actionIndex)
+		if indexIdentifier, found := loopIndexIdentifiers[actionIndex]; found {
+			identifiers += ", " + indexIdentifier
+		}
+		code.WriteString(identifiers + " in ")
 
 		code.WriteString(decompValue(action.WFWorkflowActionParameters["WFInput"]))
 
@@ -849,6 +885,143 @@ func decompFor(action *ShortcutAction) {
 		tabLevel--
 		newCodeLine("}\n")
 	}
+}
+
+// loopVariableName matches the names Shortcuts gives the variables of loops, which a loop nested in another numbers,
+// as in "Repeat Index 2". A repeat and a for both make a Repeat Index, but only a for makes a Repeat Item.
+var loopVariableName = regexp.MustCompile(`^Repeat (Index|Item)( [0-9]+)?$`)
+
+// loopNames maps the name Shortcuts gives a loop's variable to the identifier the loops declare for it.
+var loopNames map[string]string
+
+// loopItemIdentifiers and loopIndexIdentifiers hold the identifiers each loop declares, by the index of its action.
+var loopItemIdentifiers map[int]string
+var loopIndexIdentifiers map[int]string
+
+// openLoop is a loop that has started, with how deeply it is nested.
+type openLoop struct {
+	actionIndex int
+	depth       int
+}
+
+// mapLoopVariables gives the variables of the loops an identifier when the loop references them, found by how deeply
+// the loop is nested in loops of either kind, as Shortcuts numbers them. The identifiers are index, index2, ... and
+// item, item2, ...
+func mapLoopVariables() {
+	loopNames = make(map[string]string)
+	loopItemIdentifiers = make(map[int]string)
+	loopIndexIdentifiers = make(map[int]string)
+
+	var openLoops = make(map[string]openLoop)
+	var depth int
+	for index, action := range shortcut.WFWorkflowActions {
+		var isFor = action.WFWorkflowActionIdentifier == "is.workflow.actions.repeat.each"
+		if !isFor && action.WFWorkflowActionIdentifier != "is.workflow.actions.repeat.count" {
+			continue
+		}
+
+		var group, _ = action.WFWorkflowActionParameters["GroupingIdentifier"].(string)
+		switch action.WFWorkflowActionParameters["WFControlFlowMode"] {
+		case startStatement:
+			depth++
+			openLoops[group] = openLoop{actionIndex: index, depth: depth}
+		case endStatement:
+			var loop = openLoops[group]
+			var referenced = make(map[string]bool)
+			for _, bodyAction := range shortcut.WFWorkflowActions[loop.actionIndex+1 : index] {
+				collectLoopReferences(bodyAction.WFWorkflowActionParameters, referenced)
+			}
+
+			if name, found := declareLoopName("Index", loop.depth, referenced); found {
+				loopIndexIdentifiers[loop.actionIndex] = name
+			}
+			if isFor {
+				if name, found := declareLoopName("Item", loop.depth, referenced); found {
+					loopItemIdentifiers[loop.actionIndex] = name
+				}
+			}
+			depth--
+		}
+	}
+}
+
+func collectLoopReferences(value any, referenced map[string]bool) {
+	switch typed := value.(type) {
+	case map[string]interface{}:
+		if name, isName := typed["VariableName"].(string); isName && loopVariableName.MatchString(name) {
+			referenced[name] = true
+		}
+		for _, nested := range typed {
+			collectLoopReferences(nested, referenced)
+		}
+	case []interface{}:
+		for _, nested := range typed {
+			collectLoopReferences(nested, referenced)
+		}
+	}
+}
+
+// declareLoopName returns the identifier for the variable a loop makes, if the Shortcut references it. The identifier
+// is not one a variable or output of the Shortcut already has.
+func declareLoopName(kind string, depth int, referenced map[string]bool) (identifier string, found bool) {
+	var name = "Repeat " + kind
+	identifier = strings.ToLower(kind)
+	if depth > 1 {
+		name = fmt.Sprintf("%s %d", name, depth)
+		identifier = fmt.Sprintf("%s%d", identifier, depth)
+	}
+	if !referenced[name] {
+		return "", false
+	}
+	if declared, isDeclared := loopNames[name]; isDeclared {
+		return declared, true
+	}
+
+	for identifierTaken(identifier) {
+		identifier += "_"
+	}
+	loopNames[name] = identifier
+
+	return identifier, true
+}
+
+func identifierTaken(identifier string) bool {
+	if _, isVariable := variables[identifier]; isVariable {
+		return true
+	}
+	if _, isQuestion := questions[identifier]; isQuestion {
+		return true
+	}
+
+	for _, outputName := range uuids {
+		if outputName == identifier {
+			return true
+		}
+	}
+
+	return false
+}
+
+// variableReference returns how a reference to the variable called name is written.
+func variableReference(name string) string {
+	if identifier, isLoopVariable := loopNames[name]; isLoopVariable {
+		return identifier
+	}
+	if global, isGlobal := globalNameByValue(name); isGlobal {
+		return global
+	}
+	sanitizeIdentifier(&name)
+
+	return "@" + name
+}
+
+// loopIdentifier returns the identifier the loop at loopIndex declares in identifiers, or _ if it declares none.
+func loopIdentifier(identifiers map[int]string, loopIndex int) string {
+	if name, found := identifiers[loopIndex]; found {
+		return name
+	}
+
+	return "_"
 }
 
 func decompConditional(action *ShortcutAction) {
@@ -1005,7 +1178,23 @@ func decompDictionaryItems(items []WFDictionaryFieldValueItem) (dictionary map[s
 
 var numericRegex = regexp.MustCompile("^[0-9]+$")
 
+const nilItem = bareReference("nil")
+
+// isEmptyText reports whether a text value holds no text. Shortcuts and nil store an empty one in more than one way.
+func isEmptyText(value any) bool {
+	if value == nil {
+		return true
+	}
+	var token, isToken = value.(map[string]interface{})
+
+	return isToken && (token["string"] == nil || token["string"] == "")
+}
+
 func decompDictionaryItem(item WFDictionaryFieldValueItem) any {
+	if item.WFValue == nil {
+		return nilItem
+	}
+
 	var itemStringValue = decompValue(item.WFValue)
 	var itemValueMap = item.WFValue.(map[string]interface{})
 	var itemValue any
@@ -1020,6 +1209,10 @@ func decompDictionaryItem(item WFDictionaryFieldValueItem) any {
 
 	switch dictDataType(item.WFItemType) {
 	case itemTypeNumber:
+		if isEmptyText(itemValueMap["Value"]) {
+			return nilItem
+		}
+
 		itemValue = decompValue(item.WFValue)
 		if !numericRegex.MatchString(itemValue.(string)) {
 			break
@@ -1032,9 +1225,14 @@ func decompDictionaryItem(item WFDictionaryFieldValueItem) any {
 		var wfValue = item.WFValue.(map[string]interface{})
 		itemValue = wfValue["Value"].(bool)
 	case itemTypeText:
+		if isEmptyText(itemValueMap["Value"]) {
+			return nilItem
+		}
 		itemValue = strings.Trim(itemStringValue, "\"")
 	case itemTypeArray:
-		itemValue = decompArray(itemValueMap["Value"].([]interface{}))
+		// An empty array is stored with no value at all.
+		var arrayItems, _ = itemValueMap["Value"].([]interface{})
+		itemValue = decompArray(arrayItems)
 	case itemTypeDict:
 		var dictionaryItems []WFDictionaryFieldValueItem
 		var value = itemValueMap["Value"].(map[string]interface{})
@@ -1051,7 +1249,13 @@ func decompDictionaryItem(item WFDictionaryFieldValueItem) any {
 }
 
 func decompArray(items []interface{}) (array []interface{}) {
+	array = []interface{}{}
 	for _, item := range items {
+		if item == "" {
+			array = append(array, nilItem)
+			continue
+		}
+
 		if itemMap, isMap := item.(map[string]interface{}); isMap {
 			var fieldValueItem WFDictionaryFieldValueItem
 			mapToStruct(itemMap, &fieldValueItem)
@@ -1086,6 +1290,11 @@ func decompValue(value any) string {
 	}
 }
 
+// escapeRawString escapes the quotes of text written in a raw string.
+func escapeRawString(value string) string {
+	return strings.ReplaceAll(value, "'", "\\'")
+}
+
 func escapeString(value string) string {
 	var escapes = map[string]string{
 		"\n": "\\n",
@@ -1101,6 +1310,16 @@ func escapeString(value string) string {
 }
 
 func decompValueObject(value map[string]interface{}) string {
+	if len(value) == 0 {
+		return "nil"
+	}
+	if value["WFSerializationType"] == "WFQuantityFieldValue" {
+		return decompQuantity(value)
+	}
+	if _, isColor := value["WFColorRepresentationType"]; isColor {
+		return decompColor(value)
+	}
+
 	if v, found := value["Value"]; found {
 		if nested, isMap := v.(map[string]interface{}); isMap {
 			value = nested
@@ -1114,38 +1333,106 @@ func decompValueObject(value map[string]interface{}) string {
 		return decompDictionaryValue(items)
 	}
 
-	switch value["Type"] {
-	case "Variable":
-		if _, found := value["VariableName"]; found {
-			var variableName = value["VariableName"].(string)
-			sanitizeIdentifier(&variableName)
+	var valueType, isReference = value["Type"].(string)
+	if !isReference {
+		return decompObjectValue(value)
+	}
 
-			return fmt.Sprintf("@%s", variableName)
-		}
-
-		var variableValue = value["Variable"].(map[string]interface{})
-		return decompValue(variableValue["Value"])
-	case "ActionOutput":
-		if _, found := value["OutputUUID"]; found {
-			var outputName = uuids[value["OutputUUID"].(string)]
-			sanitizeIdentifier(&outputName)
-
-			if value["Aggrandizements"] == nil {
-				return outputName
-			}
-		}
-		break
+	switch valueType {
 	case "Ask":
 		if value["Prompt"] == nil {
 			return Ask
 		}
 
-		return fmt.Sprintf("Ask: \"%s\"", value["Prompt"])
-	case globals[ShortcutInput].variableType:
-		return ShortcutInput
+		return fmt.Sprintf("Ask: '%s'", escapeRawString(fmt.Sprintf("%s", value["Prompt"])))
+	case "Variable":
+		if _, found := value["VariableName"]; !found {
+			var variableValue = value["Variable"].(map[string]interface{})
+			return decompValue(variableValue["Value"])
+		}
 	}
 
-	return decompObjectValue(value)
+	var reference Value
+	mapToStruct(value, &reference)
+
+	return decompReference(reference)
+}
+
+func decompQuantity(quantity map[string]interface{}) string {
+	var fields, _ = quantity["Value"].(map[string]interface{})
+	// The magnitude is stored as text, but written as a number.
+	var magnitude = decompValue(fields["Magnitude"])
+	if text, isText := fields["Magnitude"].(string); isText {
+		magnitude = text
+	}
+
+	return fmt.Sprintf("qty(%s, %s)", magnitude, decompValue(fields["Unit"]))
+}
+
+func decompColor(color map[string]interface{}) string {
+	var components []string
+	for _, component := range []string{"redComponent", "greenComponent", "blueComponent", "alphaComponent"} {
+		components = append(components, decompColorComponent(color[component]))
+	}
+
+	return fmt.Sprintf("color(%s)", strings.Join(components, ", "))
+}
+
+// decompColorComponent writes a component as a float. Shortcuts leaves out a component that is zero and stores a whole
+// one as an integer.
+func decompColorComponent(component any) string {
+	switch typed := component.(type) {
+	case nil:
+		return "0.0"
+	case uint64:
+		return decompValue(float64(typed))
+	}
+
+	return decompValue(component)
+}
+
+// decompReference is the reverse of referenceValue: it writes the variable, output or global a reference points to,
+// with the key, property or coercion it reads.
+func decompReference(reference Value) string {
+	var name string
+	if reference.Type == "Variable" {
+		name = variableReference(reference.VariableName)
+	} else if global, isGlobal := globalNameByType(reference.Type); isGlobal {
+		name = global
+	} else {
+		name = reference.VariableName
+		if outputName, isOutput := uuids[reference.OutputUUID]; isOutput {
+			name = outputName
+		}
+		sanitizeIdentifier(&name)
+	}
+
+	if len(reference.Aggrandizements) != 0 {
+		decompAggrandizements(&name, reference.Aggrandizements)
+	}
+
+	return name
+}
+
+func globalNameByType(variableType string) (name string, found bool) {
+	for globalName, global := range globals {
+		if global.variableType == variableType {
+			return globalName, true
+		}
+	}
+
+	return "", false
+}
+
+// globalNameByValue returns the name of the global that references the variable called value, such as Repeat Item.
+func globalNameByValue(value string) (name string, found bool) {
+	for globalName, global := range globals {
+		if global.variableType == "Variable" && global.value == value {
+			return globalName, true
+		}
+	}
+
+	return "", false
 }
 
 func decompObjectValue(valueObj any) string {
@@ -1167,14 +1454,6 @@ func decompObjectValue(valueObj any) string {
 		attachmentString = value["string"].(string)
 	}
 
-	if value["Aggrandizements"] != nil {
-		attachmentString = ObjectReplaceCharStr
-		decompAttachmentString(&attachmentString, map[string]any{
-			"{0, 1}": value,
-		})
-		attachmentString = strings.Trim(attachmentString, "\"{}")
-	}
-
 	if attachments, found := value["attachmentsByRange"]; found {
 		decompAttachmentString(&attachmentString, attachments.(map[string]interface{}))
 	}
@@ -1184,7 +1463,9 @@ func decompObjectValue(valueObj any) string {
 
 func decompAttachmentString(attachmentString *string, attachments map[string]interface{}) {
 	var originalString = *attachmentString
-	var attachmentChars = strings.Split(*attachmentString, "")
+	// An attachment's position counts UTF-16 code units, as Shortcuts does, not characters.
+	var units = utf16.Encode([]rune(*attachmentString))
+	var references = make(map[int]string)
 
 	for attachmentRange, a := range attachments {
 		var attachmentStart, _, _ = strings.Cut(attachmentRange, ",")
@@ -1195,32 +1476,19 @@ func decompAttachmentString(attachmentString *string, attachments map[string]int
 		var attachment Value
 		mapToStruct(a, &attachment)
 
-		var variableName = attachment.VariableName
-		if _, uuid := uuids[attachment.OutputUUID]; uuid {
-			variableName = uuids[attachment.OutputUUID]
-		}
-		sanitizeIdentifier(&variableName)
-		if variableName == "" && attachment.Type == globals[ShortcutInput].variableType {
-			variableName = ShortcutInput
-		}
-		if attachment.Type != "Variable" {
-			for name, global := range globals {
-				if global.variableType == attachment.Type {
-					variableName = name
-				}
-			}
-		} else {
-			variableName = fmt.Sprintf("@%s", variableName)
-		}
-
-		if len(attachment.Aggrandizements) != 0 {
-			decompAggrandizements(&variableName, attachment.Aggrandizements)
-		}
-
-		attachmentChars[position] = fmt.Sprintf("{%s}", variableName)
+		references[position] = fmt.Sprintf("{%s}", decompReference(attachment))
 	}
 
-	*attachmentString = escapeString(strings.Join(attachmentChars, ""))
+	var text strings.Builder
+	var start = 0
+	for _, position := range slices.Sorted(maps.Keys(references)) {
+		text.WriteString(string(utf16.Decode(units[start:position])))
+		text.WriteString(references[position])
+		start = position + 1
+	}
+	text.WriteString(string(utf16.Decode(units[start:])))
+
+	*attachmentString = escapeString(text.String())
 
 	if !decompilingDictionary && !decompilingText {
 		if originalString == ObjectReplaceCharStr {
@@ -1243,6 +1511,8 @@ func decompAggrandizements(reference *string, aggrs []Aggrandizement) {
 			index = aggr.DictionaryKey
 		case "WFPropertyVariableAggrandizement":
 			index = aggr.PropertyName
+		default:
+			decompWarning(fmt.Sprintf("Reference '%s' uses '%s', which is not supported and was dropped.", *reference, aggr.Type))
 		}
 	}
 
@@ -1300,6 +1570,7 @@ func makeActionCallCode(action *ShortcutAction) string {
 			return actionCallCode.String()
 		}
 	}
+	writeStandardInclude(matchedIdentifier)
 
 	if (matchedAction.macOnly || matchedAction.nonMacOnly) && !setMacDefinition {
 		macDefinition = matchedAction.macOnly && !matchedAction.nonMacOnly
@@ -1330,12 +1601,13 @@ func checkOutputType(action *ShortcutAction) (isConstant bool, isVariableValue b
 		return
 	}
 	var uuid = action.WFWorkflowActionParameters[UUID].(string)
+	// An output only a variable reads has no mapped name when the action keeps its default one.
+	isVariableValue = slices.Contains(varUUIDs, uuid)
 	if _, found := uuids[uuid]; !found {
 		return
 	}
 
-	isConstant = slices.Contains(constUUIDs, uuid) || !slices.Contains(varUUIDs, uuid)
-	isVariableValue = slices.Contains(varUUIDs, uuid)
+	isConstant = slices.Contains(constUUIDs, uuid) || !isVariableValue
 
 	return
 }
@@ -1372,45 +1644,76 @@ func actionIdentifierEnd(identifier string) string {
 }
 
 func decompActionArguments(actionCallCode *strings.Builder, matchedAction *actionDefinition, action *ShortcutAction) {
-	for i, param := range matchedAction.parameters {
-		if param.key == "" {
-			continue
+	// Arguments are positional, so a missing argument before one that is written is written as its default, and
+	// missing optional arguments after the last one are left out.
+	var arguments []string
+	var writtenCount int
+	for _, param := range matchedAction.parameters {
+		var argValue = decompArgumentValue(param, action)
+		if argValue != "" || !param.optional {
+			writtenCount = len(arguments) + 1
 		}
-
-		var argValue string
-		if identifier, found := takeQuestionBinding(param.key, param.validType); found {
-			argValue = identifier
-		} else if value, found := action.WFWorkflowActionParameters[param.key]; found {
-			argValue = decompValue(value)
-		} else if !param.optional {
+		if argValue == "" {
 			argValue = makeDefaultValue(param)
 		}
-
-		switch param.validType {
-		case Integer:
-			if startsWith(Ask, argValue) {
-				break
-			}
-			argValue = strings.Trim(argValue, "\"")
-		}
-
-		if argValue != "" {
-			if i == 0 {
-				actionCallCode.WriteString(argValue)
-			} else {
-				actionCallCode.WriteString(fmt.Sprintf(", %s", argValue))
-			}
-		}
+		arguments = append(arguments, argValue)
 	}
+
+	actionCallCode.WriteString(strings.Join(arguments[:writtenCount], ", "))
+}
+
+// decompArgumentValue returns the argument the action's parameters hold for param, or an empty string if they
+// hold none.
+func decompArgumentValue(param parameterDefinition, action *ShortcutAction) string {
+	if param.key == "" {
+		return ""
+	}
+	if identifier, found := takeQuestionBinding(param.key, param.validType); found {
+		return identifier
+	}
+	var value, found = action.WFWorkflowActionParameters[param.key]
+	if !found {
+		return ""
+	}
+
+	var argValue = decompValue(value)
+	if param.validType == Integer && !startsWith(Ask, argValue) {
+		argValue = strings.Trim(argValue, "\"")
+	}
+	// A variable on its own is written bare, which a text parameter only accepts if the variable is text.
+	if param.validType == String && argValue != Ask && isLoneReferenceText(value) {
+		argValue = fmt.Sprintf("\"{%s}\"", argValue)
+	}
+
+	return argValue
+}
+
+// isLoneReferenceText reports whether value is text made up of only a variable.
+func isLoneReferenceText(value any) bool {
+	var object, _ = value.(map[string]interface{})
+	var nested, _ = object["Value"].(map[string]interface{})
+
+	return nested["string"] == ObjectReplaceCharStr
 }
 
 func makeDefaultValue(param parameterDefinition) string {
 	if param.defaultValue != nil {
+		switch param.validType {
+		case Quantity:
+			return formatQuantityValue(param.defaultValue.([]actionArgument))
+		case Color:
+			return formatColorValue(param.defaultValue.([]actionArgument))
+		}
+
 		if stringValue, isString := param.defaultValue.(string); isString {
 			return fmt.Sprintf("\"%s\"", stringValue)
 		}
 
 		return fmt.Sprintf("%v", param.defaultValue)
+	}
+
+	if param.optional {
+		return "nil"
 	}
 
 	switch param.validType {
@@ -1472,23 +1775,14 @@ func processRawParameters(params map[string]any) map[string]any {
 
 func matchAction(action *ShortcutAction) (name string, definition actionDefinition) {
 	for call, def := range actions {
-		var identifier = strings.ToLower(call)
-		if def.identifier != "" {
-			identifier = def.identifier
-		}
-		var appIdentifier = "is.workflow.actions"
-		if def.appIdentifier != "" {
-			appIdentifier = def.appIdentifier
-		}
-		var actionIdentifier = fmt.Sprintf("%s.%s", appIdentifier, identifier)
-		if actionIdentifier != action.WFWorkflowActionIdentifier && def.overrideIdentifier != action.WFWorkflowActionIdentifier {
+		if !slices.Contains(actionIdentifiers(call, def), action.WFWorkflowActionIdentifier) {
 			continue
 		}
 
 		definition = *def
 		name = call
 
-		if splitActions, found := identifierMap[identifier]; found {
+		if splitActions, found := identifierMap[action.WFWorkflowActionIdentifier]; found {
 			matchSplitAction(&splitActions, action.WFWorkflowActionParameters, &name, &definition)
 			if name != "run" && name != "runSelf" {
 				return
@@ -1512,119 +1806,87 @@ func matchAction(action *ShortcutAction) (name string, definition actionDefiniti
 }
 
 type actionMatch struct {
-	params uint
+	fixed  uint
 	values uint
+	params uint
 	action actionValue
 }
 
+// beats reports whether the match is more specific than other. Parameters a split action fixes decide first, then the
+// values of its own parameters, then how many of them the action has.
+func (match actionMatch) beats(other actionMatch) bool {
+	if match.fixed != other.fixed {
+		return match.fixed > other.fixed
+	}
+	if match.values != other.values {
+		return match.values > other.values
+	}
+
+	return match.params > other.params
+}
+
+// matchSplitAction picks the split action that was written as parameters. A split action only matches if every
+// parameter it fixes has the same value, so the others are not scored. On a tie the default action is kept.
 func matchSplitAction(splitActions *[]actionValue, parameters map[string]any, identifier *string, definition *actionDefinition) {
 	if args.Using("debug") {
 		fmt.Println("## MATCHING SPLIT ACTIONS ##")
 		fmt.Println("parameters", parameters)
 	}
 
-	var defaultAction, hasDefaultAction = getDefaultAction(splitActions)
-	if hasDefaultAction {
-		*identifier = defaultAction.identifier
-		*definition = *defaultAction.definition
-		if args.Using("debug") {
-			fmt.Println("has default action", defaultAction.identifier)
-		}
+	var defaultAction = getDefaultAction(splitActions)
+	var best, matchesDefault = scoreSplitAction(defaultAction, parameters)
+	if !matchesDefault {
+		// Shortcuts leaves out a value that is still the default, so the default only loses to an action with evidence.
+		best = actionMatch{action: defaultAction}
 	}
-
-	var matches = getSplitActionMatches(splitActions, parameters)
-
-	if len(matches) == 0 {
-		return
-	}
-
-	sort.SliceStable(matches, func(i, j int) bool {
-		return matches[i].params > matches[j].params || matches[i].values > matches[j].values
-	})
-
-	if args.Using("debug") {
-		for _, match := range matches[0:] {
-			fmt.Printf("%s()\n", match.action.identifier)
-			fmt.Println("params:", match.params, " values:", match.values)
-			fmt.Println("---")
-		}
-		fmt.Print("\n")
-	}
-
-	if !competingMatches(matches) {
-		if args.Using("debug") {
-			fmt.Println("matches are not competing! using default")
-		}
-		return
-	}
-
-	var matchedAction = matches[0]
-	*identifier = matchedAction.action.identifier
-	*definition = *matchedAction.action.definition
-}
-
-func getSplitActionMatches(splitActions *[]actionValue, parameters map[string]any) (matches []actionMatch) {
 	for _, splitAction := range *splitActions {
-		var matchedParams, matchedValues = scoreActionMatch(splitAction, splitAction.definition.parameters, parameters)
-		if matchedParams == 0 {
+		if splitAction.identifier == defaultAction.identifier {
 			continue
 		}
-
-		matches = append(matches, actionMatch{
-			params: matchedParams,
-			values: matchedValues,
-			action: splitAction,
-		})
+		var match, matches = scoreSplitAction(splitAction, parameters)
+		if args.Using("debug") {
+			fmt.Printf("%s() matches: %t fixed: %d values: %d params: %d\n", splitAction.identifier, matches, match.fixed, match.values, match.params)
+		}
+		if matches && match.beats(best) {
+			best = match
+		}
 	}
-	return
+
+	*identifier = best.action.identifier
+	*definition = *best.action.definition
 }
 
-// competingMatches determines if the matches for this identifier have more values than 1 matching this action.
-func competingMatches(matches []actionMatch) bool {
-	var hasCompetingValues bool
-	for _, match := range matches {
-		if match.values > 1 {
-			hasCompetingValues = true
-			break
+// scoreSplitAction scores how well parameters match splitAction. It does not match if a parameter the action fixes is
+// missing or has another value.
+func scoreSplitAction(splitAction actionValue, parameters map[string]any) (match actionMatch, matches bool) {
+	match.action = splitAction
+	for key, value := range fixedParameters(splitAction.definition) {
+		if !reflect.DeepEqual(value, parameters[key]) {
+			return match, false
 		}
+		match.fixed++
 	}
-	if hasCompetingValues {
-		return true
-	}
-	for _, match := range matches {
-		if match.params > 1 {
-			return true
-		}
-	}
-	return false
+	match.params, match.values = scoreActionParams(&splitAction.definition.parameters, parameters)
+
+	return match, true
 }
 
-func scoreActionMatch(splitAction actionValue, splitActionParams []parameterDefinition, parameters map[string]any) (matchedParams uint, matchedValues uint) {
-	var paramMatches, valueMatches = scoreActionParams(&splitActionParams, parameters)
-	matchedParams += paramMatches
-	matchedValues += valueMatches
-
-	var splitActionAddParams []parameterDefinition
-	for key, value := range splitAction.definition.appendParams {
-		splitActionAddParams = append(splitActionAddParams, parameterDefinition{
-			key:          key,
-			defaultValue: value,
-		})
-	}
-	if splitAction.definition.appendParamsFunc != nil {
-		for key, value := range splitAction.definition.appendParamsFunc([]actionArgument{}) {
-			splitActionAddParams = append(splitActionAddParams, parameterDefinition{
-				key:          key,
-				defaultValue: value,
-			})
+// fixedParameters returns the parameters an action always writes, in the form they are stored in a Shortcut.
+func fixedParameters(definition *actionDefinition) map[string]any {
+	var fixed = maps.Clone(definition.appendParams)
+	if definition.appendParamsFunc != nil {
+		if fixed == nil {
+			fixed = make(map[string]any)
 		}
+		maps.Copy(fixed, definition.appendParamsFunc([]actionArgument{}))
+	}
+	for key, value := range fixed {
+		var stored any
+		mapToStruct(value, &stored)
+		fixed[key] = stored
 	}
 
-	var addParamMatches, addValueMatches = scoreActionAddParams(&splitActionAddParams, parameters)
-	matchedParams += addParamMatches
-	matchedValues += addValueMatches
-
-	return
+	return fixed
 }
 
 func scoreActionParams(splitActionParams *[]parameterDefinition, parameters map[string]any) (matchedParams uint, matchedValues uint) {
@@ -1643,28 +1905,6 @@ func scoreActionParams(splitActionParams *[]parameterDefinition, parameters map[
 				if defaultValue == rawValue && defaultValue != "" && rawValue != "" {
 					matchedValues++
 				}
-			}
-		}
-	}
-	return
-}
-
-func scoreActionAddParams(splitActionAddParams *[]parameterDefinition, parameters map[string]any) (matchedParams uint, matchedValues uint) {
-	for _, param := range *splitActionAddParams {
-		if param.key == "" {
-			continue
-		}
-		if value, found := parameters[param.key]; found {
-			matchedParams++
-
-			var defaultValueMap, defaultValueIsMap = param.defaultValue.(map[string]interface{})
-			var valueMap, valueIsMap = value.(map[string]interface{})
-			if defaultValueIsMap && valueIsMap {
-				if maps.Equal(defaultValueMap, valueMap) {
-					matchedValues++
-				}
-			} else if param.defaultValue == value {
-				matchedValues++
 			}
 		}
 	}
@@ -1692,17 +1932,20 @@ func glueToChar(glue string) string {
 	}
 }
 
-// getDefaultAction gets the default action from a slice of split actions.
-func getDefaultAction(splitActions *[]actionValue) (action actionValue, found bool) {
+// getDefaultAction gets the action to write when none of the split actions match better. That is the one marked default,
+// or else the one that sets the fewest fixed parameters, so the choice does not depend on the order actions are read.
+func getDefaultAction(splitActions *[]actionValue) actionValue {
+	var plainest = (*splitActions)[0]
 	for _, splitAction := range *splitActions {
 		if splitAction.definition.defaultAction {
-			action = splitAction
-			found = true
-			return
+			return splitAction
+		}
+		if len(splitAction.definition.appendParams) < len(plainest.definition.appendParams) {
+			plainest = splitAction
 		}
 	}
 
-	return
+	return plainest
 }
 
 func printDecompDebug() {

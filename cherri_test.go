@@ -9,11 +9,14 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/electrikmilk/args-parser"
+	"howett.net/plist"
 )
 
 var currentTest string
@@ -54,7 +57,7 @@ func (transport retryingTransport) RoundTrip(request *http.Request) (*http.Respo
 	}
 }
 
-func TestCherri(_ *testing.T) {
+func TestCherri(t *testing.T) {
 	var defaultTransport = http.DefaultTransport
 	http.DefaultTransport = retryingTransport{next: defaultTransport}
 	defer func() { http.DefaultTransport = defaultTransport }()
@@ -67,6 +70,16 @@ func TestCherri(_ *testing.T) {
 		panic(err)
 	}
 	loadStandardActions()
+	// TestRoundTrip reads every compiled test, so the output of a test that was removed or renamed is removed first.
+	var oldOutputs, globErr = filepath.Glob("tests/*" + unsignedEnd)
+	if globErr != nil {
+		t.Fatal(globErr)
+	}
+	for _, output := range oldOutputs {
+		if removeErr := os.Remove(output); removeErr != nil {
+			t.Fatal(removeErr)
+		}
+	}
 	for _, file := range files {
 		if !strings.Contains(file.Name(), ".cherri") || file.Name() == "decomp-expected.cherri" || file.Name() == "decomp-me.cherri" {
 			continue
@@ -167,46 +180,130 @@ func TestDecomp(t *testing.T) {
 	fmt.Print(ansi("✅  PASSED", green, bold) + "\n\n")
 }
 
-// TestRoundTrip decompiles compiler-generated plists to verify the full compile→decompile
-// pipeline. The _unsigned.shortcut files are produced by TestCherriNoSign; individual
-// sub-tests skip gracefully when the file is absent rather than failing.
+// roundTripGaps lists the tests whose decompiled code does not compile back to the same actions, keyed by test
+// file name without _unsigned.shortcut. An entry that starts passing must be removed.
+var roundTripGaps = map[string]string{
+	"functions":          "functions are not decompiled",
+	"numbers":            "Undefined reference 'Expression4'",
+	"date-comparisons":   "Invalid conditional 1000",
+	"standard":           "functions are not decompiled",
+	"arrays":             "Undefined reference 'lastItemReference'",
+	"dictionary":         "Illegal character 'k'",
+	"Test's Definitions": "functions are not decompiled",
+}
+
+// roundTripNothingIdentifier is left out of the compared actions, as the compiler adds a Nothing action after
+// blocks and the decompiler does not write each one back.
+const roundTripNothingIdentifier = "is.workflow.actions.nothing"
+
+// TestRoundTrip decompiles each shortcut TestCherriNoSign compiled from the tests, compiles the code again and
+// expects the same actions in the same order. It does not compare parameters, as Cherri can write the same
+// Shortcut in more than one form.
 //
 // Run independently:
 //
-//	go test -run TestCherriNoSign && go test -run TestRoundTrip
+//	go test -run '^TestCherriNoSign$' && go test -run '^TestRoundTrip$'
 func TestRoundTrip(t *testing.T) {
-	args.Args["no-ansi"] = ""
-
-	// Chosen because their plist structures are within the decompiler's action handlers.
-	var candidates = []string{
-		"tests/calc_unsigned.shortcut",
-		"tests/numbers_unsigned.shortcut",
-		"tests/repeats_unsigned.shortcut",
-		"tests/conditionals_unsigned.shortcut",
-		"tests/dictionary_unsigned.shortcut",
-		"tests/variables_unsigned.shortcut",
+	var originals, globErr = filepath.Glob("tests/*" + unsignedEnd)
+	if globErr != nil {
+		t.Fatal(globErr)
+	}
+	if len(originals) == 0 {
+		t.Skip("no tests/*" + unsignedEnd + " files - run TestCherriNoSign first")
 	}
 
-	for _, plistPath := range candidates {
-		t.Run(plistPath, func(t *testing.T) {
-			defer resetParser()
+	var tempDir = t.TempDir()
+	var binary = filepath.Join(tempDir, "cherri")
+	if buildOutput, buildErr := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); buildErr != nil {
+		t.Fatalf("build compiler: %s\n%s", buildErr, buildOutput)
+	}
 
-			if _, statErr := os.Stat(plistPath); os.IsNotExist(statErr) {
-				t.Skipf("compile output absent — run TestCherriNoSign first: %s", plistPath)
-			}
+	for _, original := range originals {
+		var name = strings.TrimSuffix(filepath.Base(original), unsignedEnd)
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-			// Direct decompiler output to /dev/null so no .cherri files land in
-			// tests/, which would be picked up and compiled by TestCherriNoSign.
-			args.Args["output"] = os.DevNull
-			args.Args["import"] = plistPath
-			decompile(importShortcut(args.Value("import")))
-			delete(args.Args, "output")
-
-			if code.Len() == 0 {
-				t.Errorf("decompile of %s produced empty output", plistPath)
+			var problem = roundTripProblem(t, binary, original, filepath.Join(tempDir, name))
+			var gap, isGap = roundTripGaps[name]
+			switch {
+			case problem != "" && isGap:
+				t.Logf("gap (%s): %s", gap, problem)
+			case problem != "":
+				t.Fatal(problem)
+			case isGap:
+				t.Fatalf("%s now round trips: remove it from roundTripGaps", name)
 			}
 		})
 	}
+}
+
+// roundTripProblem decompiles the shortcut at original into dir, compiles the code again and describes how the
+// result differs, or returns an empty string. The compiler runs as a separate process because it keeps global
+// state and calls os.Exit on error.
+func roundTripProblem(t *testing.T, binary string, original string, dir string) string {
+	t.Helper()
+
+	if mkdirErr := os.MkdirAll(dir, 0755); mkdirErr != nil {
+		t.Fatal(mkdirErr)
+	}
+	var output, decompileErr = exec.Command(binary, "--import="+original, "--output="+dir+"/", "--no-ansi", "--comments").CombinedOutput()
+	if decompileErr != nil {
+		return "decompile failed:\n" + roundTripTail(output)
+	}
+
+	var decompiled, decompiledErr = filepath.Glob(filepath.Join(dir, "*.cherri"))
+	if decompiledErr != nil || len(decompiled) != 1 {
+		return fmt.Sprintf("expected one decompiled file in %s, found %v", dir, decompiled)
+	}
+	var compileOutput, compileErr = exec.Command(binary, decompiled[0], "--skip-sign", "--no-ansi").CombinedOutput()
+	if compileErr != nil {
+		return "compile the decompiled code failed:\n" + roundTripTail(compileOutput)
+	}
+
+	// The recompiled shortcut is named by the decompiled #define name.
+	var recompiled, recompiledErr = filepath.Glob(filepath.Join(dir, "*"+unsignedEnd))
+	if recompiledErr != nil || len(recompiled) != 1 {
+		return fmt.Sprintf("expected one recompiled shortcut in %s, found %v", dir, recompiled)
+	}
+
+	var originalActions = roundTripActionIdentifiers(t, original)
+	var recompiledActions = roundTripActionIdentifiers(t, recompiled[0])
+	if slices.Equal(originalActions, recompiledActions) {
+		return ""
+	}
+
+	return fmt.Sprintf("the actions differ:\n%s\n---\n%s", strings.Join(originalActions, "\n"), strings.Join(recompiledActions, "\n"))
+}
+
+// roundTripActionIdentifiers returns the identifiers of the actions of the shortcut at path, other than Nothing.
+func roundTripActionIdentifiers(t *testing.T, path string) (identifiers []string) {
+	t.Helper()
+
+	var data, readErr = os.ReadFile(path)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	var shortcutFile Shortcut
+	if _, unmarshalErr := plist.Unmarshal(data, &shortcutFile); unmarshalErr != nil {
+		t.Fatalf("read %s: %s", path, unmarshalErr)
+	}
+	for _, action := range shortcutFile.WFWorkflowActions {
+		if action.WFWorkflowActionIdentifier != roundTripNothingIdentifier {
+			identifiers = append(identifiers, action.WFWorkflowActionIdentifier)
+		}
+	}
+
+	return
+}
+
+// roundTripTail returns the last lines of the output of a command, where its error is.
+func roundTripTail(output []byte) string {
+	var outputLines = strings.Split(strings.TrimSpace(string(output)), "\n")
+	if len(outputLines) > 20 {
+		outputLines = outputLines[len(outputLines)-20:]
+	}
+
+	return strings.Join(outputLines, "\n")
 }
 
 func TestActionIdentifiers(t *testing.T) {
