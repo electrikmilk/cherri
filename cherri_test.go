@@ -183,10 +183,7 @@ func TestDecomp(t *testing.T) {
 // roundTripGaps lists the tests whose decompiled code does not compile back to the same actions, keyed by test
 // file name without _unsigned.shortcut. An entry that starts passing must be removed.
 var roundTripGaps = map[string]string{
-	"functions":          "functions are not decompiled",
-	"numbers":            "Undefined reference 'Expression4'",
-	"standard":           "functions are not decompiled",
-	"arrays":             "Undefined reference 'lastItemReference'",
+	"numbers":            "an expression with an action call compiles to Calculate Expression, but its decompiled operands are plain references, so it compiles to Calculate",
 	"dictionary":         "Illegal character 'k'",
 	"Test's Definitions": "functions are not decompiled",
 }
