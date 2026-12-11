@@ -1839,11 +1839,14 @@ func negationAhead() bool {
 }
 
 // valueEndsAt reports whether the value being collected ends offset characters ahead of the cursor, which is at the
-// rune its caller expects it to end at (see endOfNextItem), or where its line or block ends.
+// rune its caller expects it to end at, or where its line or block ends. An item of a list ends at its separator or
+// closing bracket, which endOfNextItem can misjudge when a string or call holds a comma or bracket.
 func valueEndsAt(offset int, until rune) bool {
 	switch next(offset) {
 	case until, '\n', '}', -1:
 		return true
+	case ',', ')', ']':
+		return strings.ContainsRune(",)]}", until)
 	}
 
 	return commentStartAhead(offset)
