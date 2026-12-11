@@ -109,8 +109,10 @@ func mapControlFlowOutputs() {
 				continue
 			}
 
-			if outputName := uuids[params["UUID"].(string)]; outputName != "" {
-				controlFlowOutputNames[params["GroupingIdentifier"].(string)] = outputName
+			var endingUUID, hasUUID = params[UUID].(string)
+			var group, hasGroup = params["GroupingIdentifier"].(string)
+			if hasUUID && hasGroup && uuids[endingUUID] != "" {
+				controlFlowOutputNames[group] = uuids[endingUUID]
 			}
 		}
 	}
