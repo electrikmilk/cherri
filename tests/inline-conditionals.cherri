@@ -177,4 +177,11 @@ if @swallowed != 1 {
     mustOutput("❌ FAIL: comparison as repeat count - got {@swallowed}, expected 1", "❌ FAIL: comparison as repeat count - got {@swallowed}, expected 1")
 }
 
+// the '.' on the next line must not make the whole number a float
+const wholeNumber = @n == 7
+@dotted = "a.b"
+if wholeNumber != true {
+    mustOutput("❌ FAIL: whole number before a '.' - got {wholeNumber}, expected 1", "❌ FAIL: whole number before a '.' - got {wholeNumber}, expected 1")
+}
+
 show("✅ All tests passed")
