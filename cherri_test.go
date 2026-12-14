@@ -184,7 +184,7 @@ func TestDecomp(t *testing.T) {
 // file name without _unsigned.shortcut. An entry that starts passing must be removed.
 var roundTripGaps = map[string]string{
 	"numbers":            "an expression with an action call compiles to Calculate Expression, but its decompiled operands are plain references, so it compiles to Calculate",
-	"Test's Definitions": "functions are not decompiled",
+	"Test's Definitions": "the decompiled code does not compile: Type variable values cannot be constants (19:60)",
 }
 
 // roundTripNothingIdentifier is left out of the compared actions, as the compiler adds a Nothing action after
