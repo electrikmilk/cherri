@@ -151,6 +151,8 @@ func mapVariables() {
 				// constant that the statement reads.
 				if wfInput.Value.OutputUUID == lastUUID {
 					varUUIDs = append(varUUIDs, wfInput.Value.OutputUUID)
+				} else if wfInput.Value.OutputUUID != "" {
+					constUUIDs = append(constUUIDs, wfInput.Value.OutputUUID)
 				}
 			}
 		}
@@ -1148,7 +1150,7 @@ func decompConditionValues(condition map[string]interface{}) (values []string) {
 	} else if _, foundStr := condition["WFConditionalActionString"]; foundStr {
 		values = append(values, decompValue(condition["WFConditionalActionString"]))
 	}
-	for _, key := range []string{"WFDate", "WFDuration", "WFAnotherDate"} {
+	for _, key := range []string{"WFAnotherNumber", "WFDate", "WFDuration", "WFAnotherDate"} {
 		if condition[key] != nil {
 			values = append(values, decompValue(condition[key]))
 		}
