@@ -632,7 +632,13 @@ func makeConstantLiteral(action *ShortcutAction) {
 }
 
 func decompComment(action *ShortcutAction) {
-	var commentText = action.WFWorkflowActionParameters["WFCommentActionText"].(string)
+	var commentText string
+	switch text := action.WFWorkflowActionParameters["WFCommentActionText"].(type) {
+	case string:
+		commentText = text
+	case map[string]interface{}:
+		commentText = strings.Trim(decompValue(text), "\"")
+	}
 	if args.Using("comments") {
 		var rawText = escapeRawString(commentText)
 		if strings.Contains(commentText, "\n") {
@@ -1287,8 +1293,15 @@ func decompDictionaryItem(item WFDictionaryFieldValueItem) any {
 		itemValue, convErr = strconv.ParseInt(itemValue.(string), 10, 64)
 		handle(convErr)
 	case itemTypeBool:
-		var wfValue = item.WFValue.(map[string]interface{})
-		itemValue = wfValue["Value"].(bool)
+		switch value := itemValueMap["Value"].(type) {
+		case bool:
+			itemValue = value
+		case uint64:
+			// Shortcuts also stores a boolean as 0 or 1.
+			itemValue = value != 0
+		default:
+			itemValue = itemStringValue
+		}
 	case itemTypeText:
 		if isEmptyText(itemValueMap["Value"]) {
 			return nilItem
