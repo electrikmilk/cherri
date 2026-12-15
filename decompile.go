@@ -1549,6 +1549,10 @@ func decompAttachmentString(attachmentString *string, attachments map[string]int
 		var attachmentPosition = strings.TrimPrefix(attachmentStart, "{")
 		var position, convErr = strconv.Atoi(attachmentPosition)
 		handle(convErr)
+		if position >= len(units) {
+			decompWarning(fmt.Sprintf("A variable at position %d is outside of its text, skipping it.", position))
+			continue
+		}
 
 		var attachment Value
 		mapToStruct(a, &attachment)
