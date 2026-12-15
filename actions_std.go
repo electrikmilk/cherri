@@ -64,7 +64,7 @@ var actions = map[string]*actionDefinition{
 				open = decompValue(openWhenRun)
 			}
 
-			// The arguments are positional, so the ones after the last that is not its default are left out.
+			// Positional: trailing defaults are omitted.
 			arguments = []string{decompValue(params["name"]), decompValue(params["dateComponents"]), allowsSnooze, days, open}
 			var defaults = []string{"", "", "true", "nil", "true"}
 			for len(arguments) > 2 && end(arguments) == end(defaults) {
@@ -1184,7 +1184,6 @@ func checkMissingStandardInclude(identifier *string, parsing bool) (requiredIncl
 // database, and adds the import to the decompiled source.
 func importToolkitActions(identifier *string) {
 	connectToolkitDB()
-	// An app action's identifier is the app's bundle identifier followed by the action's name.
 	var identifiers = strings.Split(*identifier, ".")
 	var baseIdentifier = strings.Join(identifiers[:len(identifiers)-1], ".")
 

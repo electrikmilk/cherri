@@ -247,7 +247,7 @@ func roundTrip(t *testing.T, binary string, original string) {
 		t.Fatalf("compile the decompiled code failed:\n%s", roundTripTail(compileOutput))
 	}
 
-	// The recompiled shortcut is named by the decompiled #define name.
+	// Named by the decompiled #define.
 	var recompiled, recompiledErr = filepath.Glob(filepath.Join(dir, "*"+unsignedEnd))
 	if recompiledErr != nil || len(recompiled) != 1 {
 		t.Fatalf("expected one recompiled shortcut in %s, found %v", dir, recompiled)
