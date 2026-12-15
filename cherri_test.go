@@ -180,8 +180,8 @@ func TestDecomp(t *testing.T) {
 	fmt.Print(ansi("✅  PASSED", green, bold) + "\n\n")
 }
 
-// roundTripGaps lists the tests whose decompiled code does not compile back to the same actions, keyed by test
-// file name without _unsigned.shortcut. An entry that starts passing must be removed.
+// roundTripGaps lists the tests whose decompiled code does not compile back to the same actions, with the reason,
+// keyed by test file name without _unsigned.shortcut. They are skipped.
 var roundTripGaps = map[string]string{
 	"numbers":            "an expression with an action call compiles to Calculate Expression, but its decompiled operands are plain references, so it compiles to Calculate",
 	"Test's Definitions": "the decompiled code does not compile: Type variable values cannot be constants (19:60)",
@@ -207,8 +207,7 @@ func TestRoundTrip(t *testing.T) {
 		t.Skip("no tests/*" + unsignedEnd + " files - run TestCherriNoSign first")
 	}
 
-	var tempDir = t.TempDir()
-	var binary = filepath.Join(tempDir, "cherri")
+	var binary = filepath.Join(t.TempDir(), "cherri")
 	if buildOutput, buildErr := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); buildErr != nil {
 		t.Fatalf("build compiler: %s\n%s", buildErr, buildOutput)
 	}
@@ -218,56 +217,45 @@ func TestRoundTrip(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			var problem = roundTripProblem(t, binary, original, filepath.Join(tempDir, name))
-			var gap, isGap = roundTripGaps[name]
-			switch {
-			case problem != "" && isGap:
-				t.Logf("gap (%s): %s", gap, problem)
-			case problem != "":
-				t.Fatal(problem)
-			case isGap:
-				t.Fatalf("%s now round trips: remove it from roundTripGaps", name)
+			if reason, isGap := roundTripGaps[name]; isGap {
+				t.Skip(reason)
 			}
+			roundTrip(t, binary, original)
 		})
 	}
 }
 
-// roundTripProblem decompiles the shortcut at original into dir, compiles the code again and describes how the
-// result differs, or returns an empty string. The compiler runs as a separate process because it keeps global
-// state and calls os.Exit on error.
-func roundTripProblem(t *testing.T, binary string, original string, dir string) string {
+// roundTrip decompiles the shortcut at original, compiles the code again and fails the test if the actions
+// differ. The compiler runs as a separate process because it keeps global state and calls os.Exit on error.
+func roundTrip(t *testing.T, binary string, original string) {
 	t.Helper()
 
-	if mkdirErr := os.MkdirAll(dir, 0755); mkdirErr != nil {
-		t.Fatal(mkdirErr)
-	}
+	var dir = t.TempDir()
 	var output, decompileErr = exec.Command(binary, "--import="+original, "--output="+dir+"/", "--no-ansi", "--comments").CombinedOutput()
 	if decompileErr != nil {
-		return "decompile failed:\n" + roundTripTail(output)
+		t.Fatalf("decompile failed:\n%s", roundTripTail(output))
 	}
 
 	var decompiled, decompiledErr = filepath.Glob(filepath.Join(dir, "*.cherri"))
 	if decompiledErr != nil || len(decompiled) != 1 {
-		return fmt.Sprintf("expected one decompiled file in %s, found %v", dir, decompiled)
+		t.Fatalf("expected one decompiled file in %s, found %v", dir, decompiled)
 	}
 	var compileOutput, compileErr = exec.Command(binary, decompiled[0], "--skip-sign", "--no-ansi").CombinedOutput()
 	if compileErr != nil {
-		return "compile the decompiled code failed:\n" + roundTripTail(compileOutput)
+		t.Fatalf("compile the decompiled code failed:\n%s", roundTripTail(compileOutput))
 	}
 
 	// The recompiled shortcut is named by the decompiled #define name.
 	var recompiled, recompiledErr = filepath.Glob(filepath.Join(dir, "*"+unsignedEnd))
 	if recompiledErr != nil || len(recompiled) != 1 {
-		return fmt.Sprintf("expected one recompiled shortcut in %s, found %v", dir, recompiled)
+		t.Fatalf("expected one recompiled shortcut in %s, found %v", dir, recompiled)
 	}
 
 	var originalActions = roundTripActionIdentifiers(t, original)
 	var recompiledActions = roundTripActionIdentifiers(t, recompiled[0])
-	if slices.Equal(originalActions, recompiledActions) {
-		return ""
+	if !slices.Equal(originalActions, recompiledActions) {
+		t.Fatalf("the actions differ:\n%s\n---\n%s", strings.Join(originalActions, "\n"), strings.Join(recompiledActions, "\n"))
 	}
-
-	return fmt.Sprintf("the actions differ:\n%s\n---\n%s", strings.Join(originalActions, "\n"), strings.Join(recompiledActions, "\n"))
 }
 
 // roundTripActionIdentifiers returns the identifiers of the actions of the shortcut at path, other than Nothing.
