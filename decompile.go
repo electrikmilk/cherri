@@ -1114,11 +1114,24 @@ func matchConditionOperator(number int) tokenType {
 	return ""
 }
 
+// conditionOperator returns the operator of a condition. Older shortcuts store its name, or leave it out for Equals.
+func conditionOperator(condition map[string]interface{}) tokenType {
+	switch operator := condition["WFCondition"].(type) {
+	case uint64:
+		return matchConditionOperator(int(operator))
+	case string:
+		return legacyConditions[operator]
+	case nil:
+		return Is
+	}
+
+	return ""
+}
+
 func decompCondition(condition map[string]interface{}, action *ShortcutAction) {
-	var conditionInt = condition["WFCondition"].(uint64)
-	var conditionalOperator = matchConditionOperator(int(conditionInt))
+	var conditionalOperator = conditionOperator(condition)
 	if conditionalOperator == "" {
-		decompError(fmt.Sprintf("Invalid conditional %v", conditionInt), action)
+		decompError(fmt.Sprintf("Invalid conditional %v", condition["WFCondition"]), action)
 	}
 	if conditionalOperator == Empty {
 		code.WriteRune('!')

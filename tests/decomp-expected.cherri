@@ -131,3 +131,9 @@ const Calculation = 2 * 3
 const Dictionary1 = {}
 @copy2 = @emptyValues
 number(@copy2)
+
+if @int == "a" {
+}
+
+if @int == "b" {
+}

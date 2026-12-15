@@ -620,6 +620,14 @@ var conditions = map[tokenType]int{
 	IsToday:        1002,
 }
 
+// legacyConditions are the names older versions of Shortcuts store for a condition instead of its code.
+var legacyConditions = map[string]tokenType{
+	"Equals":          Is,
+	"Is Greater Than": GreaterThan,
+	"Is Less Than":    LessThan,
+	"Contains":        Contains,
+}
+
 // quantityConditions are the codes Shortcuts uses for a condition that compares with a quantity, by the code of the
 // condition it replaces.
 var quantityConditions = map[int]int{
