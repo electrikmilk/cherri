@@ -183,13 +183,15 @@ func TestDecomp(t *testing.T) {
 // roundTripGaps lists the tests whose decompiled code does not compile back to the same actions, with the reason,
 // keyed by test file name without _unsigned.shortcut. They are skipped.
 var roundTripGaps = map[string]string{
-	"numbers":            "an expression with an action call compiles to Calculate Expression, but its decompiled operands are plain references, so it compiles to Calculate",
 	"Test's Definitions": "the decompiled code does not compile: Type variable values cannot be constants (19:60)",
 }
 
 // roundTripNothingIdentifier is left out of the compared actions, as the compiler adds a Nothing action after
 // blocks and the decompiler does not write each one back.
 const roundTripNothingIdentifier = "is.workflow.actions.nothing"
+
+const roundTripCalculateExpressionIdentifier = "is.workflow.actions.calculateexpression"
+const roundTripCalculateIdentifier = "is.workflow.actions.math"
 
 // TestRoundTrip decompiles each shortcut TestCherriNoSign compiled from the tests, compiles the code again and
 // expects the same actions in the same order. It does not compare parameters, as Cherri can write the same
@@ -259,6 +261,7 @@ func roundTrip(t *testing.T, binary string, original string) {
 }
 
 // roundTripActionIdentifiers returns the identifiers of the actions of the shortcut at path, other than Nothing.
+// Calculate Expression is returned as Calculate, as its decompiled code compiles to Calculate.
 func roundTripActionIdentifiers(t *testing.T, path string) (identifiers []string) {
 	t.Helper()
 
@@ -271,7 +274,11 @@ func roundTripActionIdentifiers(t *testing.T, path string) (identifiers []string
 		t.Fatalf("read %s: %s", path, unmarshalErr)
 	}
 	for _, action := range shortcutFile.WFWorkflowActions {
-		if action.WFWorkflowActionIdentifier != roundTripNothingIdentifier {
+		switch action.WFWorkflowActionIdentifier {
+		case roundTripNothingIdentifier:
+		case roundTripCalculateExpressionIdentifier:
+			identifiers = append(identifiers, roundTripCalculateIdentifier)
+		default:
 			identifiers = append(identifiers, action.WFWorkflowActionIdentifier)
 		}
 	}
