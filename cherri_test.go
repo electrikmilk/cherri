@@ -183,7 +183,7 @@ func TestDecomp(t *testing.T) {
 // roundTripGaps lists the tests whose decompiled code does not compile back to the same actions, with the reason,
 // keyed by test file name without _unsigned.shortcut. They are skipped.
 var roundTripGaps = map[string]string{
-	"Test's Definitions": "the decompiled code does not compile: Type variable values cannot be constants (19:60)",
+	"Test's Definitions": "functions are not decompiled",
 }
 
 // roundTripNothingIdentifier is left out of the compared actions, as the compiler adds a Nothing action after
