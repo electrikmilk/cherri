@@ -904,6 +904,9 @@ func decompFor(action *ShortcutAction) {
 		}
 		code.WriteString(identifiers + " in ")
 
+		if action.WFWorkflowActionParameters["WFInput"] == nil {
+			decompWarning("Repeat with each has no input. It loops over the output of the action before it, which cannot be written.")
+		}
 		code.WriteString(decompValue(action.WFWorkflowActionParameters["WFInput"]))
 
 		code.WriteString(" {\n")
