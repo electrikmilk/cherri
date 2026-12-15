@@ -233,7 +233,7 @@ var actions = map[string]*actionDefinition{
 					return append(arguments, decompValue(color))
 				}
 			}
-			decompWarning("File label color is not a color Cherri knows, writing the value as it is.")
+			decompWarning("Unknown file label color")
 
 			return append(arguments, decompValue(colorValue))
 		},
