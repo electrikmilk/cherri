@@ -1315,36 +1315,33 @@ func textParts(args []actionArgument) map[string]any {
 	return data
 }
 
-func decompReferenceValue(paramValue any) string {
-	if text, isText := paramValue.(string); isText {
-		return text
-	}
-	if isReferenceValue(paramValue) {
-		return decompValue(paramValue)
-	}
-
-	// Text with variables is written quoted, and the caller adds the quotes.
-	return strings.TrimSuffix(strings.TrimPrefix(decompValue(paramValue), "\""), "\"")
-}
-
 func decompTextParts(action *ShortcutAction) (arguments []string) {
 	arguments = append(arguments, decompValue(action.WFWorkflowActionParameters["text"]))
 
-	var glue string
+	var glue = action.WFWorkflowActionParameters["WFTextSeparator"]
 	var hasCustomSeparator bool
-	if action.WFWorkflowActionParameters["WFTextSeparator"] != nil {
-		glue = decompReferenceValue(action.WFWorkflowActionParameters["WFTextSeparator"])
-	}
-	if action.WFWorkflowActionParameters["WFTextCustomSeparator"] != nil {
-		glue = decompReferenceValue(action.WFWorkflowActionParameters["WFTextCustomSeparator"])
+	if custom := action.WFWorkflowActionParameters["WFTextCustomSeparator"]; custom != nil {
+		glue = custom
 		hasCustomSeparator = true
 	}
 
-	if glue != "" || hasCustomSeparator {
-		arguments = append(arguments, fmt.Sprintf("\"%s\"", glueToChar(glue)))
+	if glue != nil && (glue != "" || hasCustomSeparator) {
+		arguments = append(arguments, decompGlue(glue))
 	}
 
 	return
+}
+
+// decompGlue writes a separator as text, which Shortcuts stores as a name, plain text, a variable or text with variables.
+func decompGlue(glue any) string {
+	if text, isText := glue.(string); isText {
+		return fmt.Sprintf("\"%s\"", escapeString(glueToChar(text)))
+	}
+	if isReferenceValue(glue) {
+		return fmt.Sprintf("\"{%s}\"", decompValue(glue))
+	}
+
+	return decompValue(glue)
 }
 
 var appIds map[string]string
