@@ -1,3 +1,4 @@
+#include 'actions/text'
 #include 'actions/documents'
 #include 'actions/calendar'
 #include 'actions/location'
@@ -147,3 +148,5 @@ const Dictionary2 = {
 
 // 
 
+splitText("a,b", "{@int},")
+const Text3 = "ab"

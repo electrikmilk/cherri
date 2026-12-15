@@ -1188,6 +1188,10 @@ func importToolkitActions(identifier *string) {
 	var identifiers = strings.Split(*identifier, ".")
 	var baseIdentifier = strings.Join(identifiers[:len(identifiers)-1], ".")
 
+	if slices.Contains(imported, baseIdentifier) {
+		return
+	}
+
 	var containerId, containerErr = getContainerIdByIdentifier(&baseIdentifier)
 	if containerErr != nil {
 		return
@@ -1312,11 +1316,15 @@ func textParts(args []actionArgument) map[string]any {
 }
 
 func decompReferenceValue(paramValue any) string {
+	if text, isText := paramValue.(string); isText {
+		return text
+	}
 	if isReferenceValue(paramValue) {
 		return decompValue(paramValue)
 	}
 
-	return paramValue.(string)
+	// Text with variables is written quoted, and the caller adds the quotes.
+	return strings.TrimSuffix(strings.TrimPrefix(decompValue(paramValue), "\""), "\"")
 }
 
 func decompTextParts(action *ShortcutAction) (arguments []string) {
