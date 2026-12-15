@@ -1133,6 +1133,9 @@ func decompCondition(condition map[string]interface{}, action *ShortcutAction) {
 	if conditionalOperator == "" {
 		decompError(fmt.Sprintf("Invalid conditional %v", condition["WFCondition"]), action)
 	}
+	if condition["WFInput"] == nil {
+		decompWarning("Condition has no input. It tests the output of the action before it, which cannot be written.")
+	}
 	if conditionalOperator == Empty {
 		code.WriteRune('!')
 	}
