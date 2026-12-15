@@ -1341,6 +1341,11 @@ func decompArray(items []interface{}) (array []interface{}) {
 			continue
 		}
 
+		if text, isText := item.(string); isText {
+			array = append(array, text)
+			continue
+		}
+
 		array = append(array, strings.Trim(decompValue(item), "\""))
 	}
 	return
