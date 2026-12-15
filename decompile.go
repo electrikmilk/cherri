@@ -122,10 +122,10 @@ func mapControlFlowOutputs() {
 // group is matched by it, as groups end in a different order than they start when nested.
 var controlFlowOutputNames map[string]string
 
-// Map out variables in the Shortcut and their UUIDs for later checks.
 // appendedVariables holds the variables that are appended to.
 var appendedVariables map[string]bool
 
+// Map out variables in the Shortcut and their UUIDs for later checks.
 func mapVariables() {
 	appendedVariables = make(map[string]bool)
 	var previousUUID string
@@ -147,8 +147,7 @@ func mapVariables() {
 			if action.WFWorkflowActionParameters["WFInput"] != nil {
 				var wfInput WFInput
 				mapToStruct(action.WFWorkflowActionParameters["WFInput"], &wfInput)
-				// Only the value of the action right before is written as part of the statement. An earlier one is a
-				// constant that the statement reads.
+				// Only the previous action's output is inlined; an earlier one becomes a constant.
 				if wfInput.Value.OutputUUID == lastUUID {
 					varUUIDs = append(varUUIDs, wfInput.Value.OutputUUID)
 				} else if wfInput.Value.OutputUUID != "" {
@@ -535,7 +534,7 @@ func decompileActions() {
 		case "is.workflow.actions.dictionary":
 			decompDictionary(&action)
 		case "is.workflow.actions.math":
-			// calculate() sets the operation to … and holds its own operation, so it is not a basic expression.
+			// "…" marks a calculate() action.
 			if action.WFWorkflowActionParameters["WFMathOperation"] == "…" {
 				decompAction(&action)
 				break
@@ -665,14 +664,12 @@ func decompTextValue(action *ShortcutAction) {
 	decompilingText = true
 	var text = action.WFWorkflowActionParameters["WFTextActionText"]
 	if plainText, isPlain := text.(string); isPlain {
-		// Braces in a string always start a variable, but a raw string is written as it is.
 		if strings.ContainsAny(plainText, "{}") {
 			currentVariableValue = fmt.Sprintf("text('%s')", escapeRawString(plainText))
 		} else {
 			currentVariableValue = decompValue(plainText)
 		}
 	} else {
-		// Text with variables is escaped but not quoted while text is decompiled.
 		currentVariableValue = fmt.Sprintf("\"%s\"", decompValue(text))
 	}
 	checkConstantLiteral(action)
@@ -1409,7 +1406,6 @@ func decompValueObject(value map[string]interface{}) string {
 
 func decompQuantity(quantity map[string]interface{}) string {
 	var fields, _ = quantity["Value"].(map[string]interface{})
-	// The magnitude is stored as text, but written as a number.
 	var magnitude = decompValue(fields["Magnitude"])
 	if text, isText := fields["Magnitude"].(string); isText {
 		magnitude = text
@@ -1667,7 +1663,6 @@ func checkOutputType(action *ShortcutAction) (isConstant bool, isVariableValue b
 		return
 	}
 	var uuid = action.WFWorkflowActionParameters[UUID].(string)
-	// An output only a variable reads has no mapped name when the action keeps its default one.
 	isVariableValue = slices.Contains(varUUIDs, uuid)
 	if _, found := uuids[uuid]; !found {
 		return
@@ -1701,8 +1696,7 @@ func actionIdentifierEnd(identifier string) string {
 }
 
 func decompActionArguments(actionCallCode *strings.Builder, matchedAction *actionDefinition, action *ShortcutAction) {
-	// Arguments are positional, so a missing argument before one that is written is written as its default, and
-	// missing optional arguments after the last one are left out.
+	// Positional: gaps get defaults, trailing optionals are omitted.
 	var arguments []string
 	var writtenCount int
 	for _, param := range matchedAction.parameters {
