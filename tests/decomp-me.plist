@@ -300,6 +300,7 @@
 													<string>WFTextTokenString</string>
 												</dict>
 											</dict>
+											<string>say "hi" \/ done</string>
 										</array>
 										<key>WFSerializationType</key>
 										<string>WFArrayParameterState</string>

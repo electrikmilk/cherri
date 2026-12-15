@@ -27,7 +27,8 @@ const location = location(Ask)
 	},
 	"key7": [
 		5,
-		6
+		6,
+		"say \"hi\" \\/ done"
 	]
 }
 @str = text(WhoIsIt)
