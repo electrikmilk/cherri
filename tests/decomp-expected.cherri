@@ -154,3 +154,7 @@ const Text3 = "ab"
 splitText("a,b", "\"")
 joinText("x", "\n")
 splitText("a,b", "{@int}")
+const KeptText = "kept"
+// Between the text and the variable
+
+@keptLater = KeptText

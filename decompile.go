@@ -152,6 +152,7 @@ func mapVariables() {
 					varUUIDs = append(varUUIDs, wfInput.Value.OutputUUID)
 				} else if wfInput.Value.OutputUUID != "" {
 					constUUIDs = append(constUUIDs, wfInput.Value.OutputUUID)
+					mapValueReference(wfInput.Value)
 				}
 			}
 		}
