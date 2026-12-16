@@ -158,3 +158,8 @@ const KeptText = "kept"
 // Between the text and the variable
 
 @keptLater = KeptText
+
+const RepeatAgain = repeat _ for 2 {
+	const Text4 = "again"
+}
+@repeated = RepeatAgain

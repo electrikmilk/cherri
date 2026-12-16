@@ -96,24 +96,15 @@ func mapIdentifiers() {
 
 func mapControlFlowOutputs() {
 	for _, action := range shortcut.WFWorkflowActions {
-		switch action.WFWorkflowActionIdentifier {
-		case "is.workflow.actions.conditional":
-			fallthrough
-		case "is.workflow.actions.choosefrommenu":
-			fallthrough
-		case "is.workflow.actions.repeat.count":
-			fallthrough
-		case "is.workflow.actions.repeat.each":
-			var params = action.WFWorkflowActionParameters
-			if params["WFControlFlowMode"].(uint64) != endStatement || params["UUID"] == nil || params["GroupingIdentifier"] == nil {
-				continue
-			}
+		if !endsControlFlow(action) {
+			continue
+		}
 
-			var endingUUID, hasUUID = params[UUID].(string)
-			var group, hasGroup = params["GroupingIdentifier"].(string)
-			if hasUUID && hasGroup && uuids[endingUUID] != "" {
-				controlFlowOutputNames[group] = uuids[endingUUID]
-			}
+		var params = action.WFWorkflowActionParameters
+		var endingUUID, hasUUID = params[UUID].(string)
+		var group, hasGroup = params["GroupingIdentifier"].(string)
+		if hasUUID && hasGroup && uuids[endingUUID] != "" {
+			controlFlowOutputNames[group] = uuids[endingUUID]
 		}
 	}
 }
@@ -121,6 +112,16 @@ func mapControlFlowOutputs() {
 // controlFlowOutputNames are the output names of control flow groups by their grouping identifier. The start of a
 // group is matched by it, as groups end in a different order than they start when nested.
 var controlFlowOutputNames map[string]string
+
+// endsControlFlow reports whether the action ends a block that can have an output.
+func endsControlFlow(action ShortcutAction) bool {
+	switch action.WFWorkflowActionIdentifier {
+	case "is.workflow.actions.conditional", "is.workflow.actions.choosefrommenu", "is.workflow.actions.repeat.count", "is.workflow.actions.repeat.each":
+		return action.WFWorkflowActionParameters["WFControlFlowMode"].(uint64) == endStatement
+	}
+
+	return false
+}
 
 // appendedVariables holds the variables that are appended to.
 var appendedVariables map[string]bool
@@ -134,6 +135,10 @@ func mapVariables() {
 		var params = action.WFWorkflowActionParameters
 		var lastUUID = previousUUID
 		previousUUID, _ = params[UUID].(string)
+		if endsControlFlow(action) {
+			// The output of a block can only be read once it is named.
+			previousUUID = ""
+		}
 		if action.WFWorkflowActionIdentifier == SetVariableIdentifier || action.WFWorkflowActionIdentifier == AppendVariableIdentifier {
 			var varName = params["WFVariableName"].(string)
 			sanitizeIdentifier(&varName)
