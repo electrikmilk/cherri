@@ -1176,6 +1176,7 @@ func checkMissingStandardInclude(identifier *string, parsing bool) (requiredIncl
 
 	if !parsing && !args.Using("no-toolkit") {
 		importToolkitActions(identifier)
+		mapSplitActions()
 	}
 
 	return ""
