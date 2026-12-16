@@ -174,8 +174,8 @@ func insertCodeComment(comment string) {
 }
 
 func checkParamIdentifiers(params map[string]interface{}) {
-	for _, value := range params {
-		var paramValues, isMap = value.(map[string]interface{})
+	for _, key := range slices.Sorted(maps.Keys(params)) {
+		var paramValues, isMap = params[key].(map[string]interface{})
 		if !isMap {
 			continue
 		}
@@ -266,10 +266,26 @@ func mapDictionaryItems(items []interface{}) (dictionaryItems []WFDictionaryFiel
 
 // mapAttachmentIdentifiers maps the UUID and output name of an attachment value.
 func mapAttachmentIdentifiers(attachments map[string]Value) {
-	for _, attachmentValue := range attachments {
-		mapValueReference(attachmentValue)
-		checkConstantUUID(attachmentValue)
+	for _, attachmentRange := range sortedAttachmentRanges(attachments) {
+		mapValueReference(attachments[attachmentRange])
+		checkConstantUUID(attachments[attachmentRange])
 	}
+}
+
+// sortedAttachmentRanges returns the ranges of the attachments in the order they appear in the text.
+func sortedAttachmentRanges[Attachment any](attachments map[string]Attachment) []string {
+	return slices.SortedFunc(maps.Keys(attachments), func(a, b string) int {
+		return attachmentPosition(a) - attachmentPosition(b)
+	})
+}
+
+// attachmentPosition returns the position in the text that an attachment range, such as "{3, 1}", starts at.
+func attachmentPosition(attachmentRange string) int {
+	var start, _, _ = strings.Cut(attachmentRange, ",")
+	var position, convErr = strconv.Atoi(strings.TrimPrefix(start, "{"))
+	handle(convErr)
+
+	return position
 }
 
 func checkConstantUUID(value Value) {
@@ -1555,11 +1571,9 @@ func decompAttachmentString(attachmentString *string, attachments map[string]int
 	var units = utf16.Encode([]rune(*attachmentString))
 	var references = make(map[int]string)
 
-	for attachmentRange, a := range attachments {
-		var attachmentStart, _, _ = strings.Cut(attachmentRange, ",")
-		var attachmentPosition = strings.TrimPrefix(attachmentStart, "{")
-		var position, convErr = strconv.Atoi(attachmentPosition)
-		handle(convErr)
+	for _, attachmentRange := range sortedAttachmentRanges(attachments) {
+		var a = attachments[attachmentRange]
+		var position = attachmentPosition(attachmentRange)
 		if position >= len(units) {
 			decompWarning(fmt.Sprintf("A variable at position %d is outside of its text, skipping it.", position))
 			continue
