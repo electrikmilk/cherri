@@ -2753,6 +2753,66 @@
 					<string>keptLater</string>
 				</dict>
 			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.repeat.count</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>GroupingIdentifier</key>
+					<string>5B0E1F6A-0000-4000-8000-0000000000A1</string>
+					<key>WFControlFlowMode</key>
+					<integer>0</integer>
+					<key>WFRepeatCount</key>
+					<integer>2</integer>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.gettext</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>UUID</key>
+					<string>5B0E1F6A-0000-4000-8000-0000000000A3</string>
+					<key>WFTextActionText</key>
+					<string>again</string>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.repeat.count</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>GroupingIdentifier</key>
+					<string>5B0E1F6A-0000-4000-8000-0000000000A1</string>
+					<key>UUID</key>
+					<string>5B0E1F6A-0000-4000-8000-0000000000A2</string>
+					<key>WFControlFlowMode</key>
+					<integer>2</integer>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.setvariable</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>WFInput</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>OutputName</key>
+							<string>Repeat Again</string>
+							<key>OutputUUID</key>
+							<string>5B0E1F6A-0000-4000-8000-0000000000A2</string>
+							<key>Type</key>
+							<string>ActionOutput</string>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFTextTokenAttachment</string>
+					</dict>
+					<key>WFVariableName</key>
+					<string>repeated</string>
+				</dict>
+			</dict>
 		</array>
 		<key>WFWorkflowImportQuestions</key>
 		<array>
