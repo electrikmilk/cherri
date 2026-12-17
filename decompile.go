@@ -645,7 +645,12 @@ func checkConstantLiteral(action *ShortcutAction) {
 		outputName = uuids[unreadKey]
 	}
 
-	newCodeLine(fmt.Sprintf("const %s = ", outputName))
+	writeConstant(outputName)
+}
+
+// writeConstant writes the current value as a constant called name.
+func writeConstant(name string) {
+	newCodeLine(fmt.Sprintf("const %s = ", name))
 	code.WriteString(currentVariableValue)
 	code.WriteRune('\n')
 	currentVariableValue = ""
@@ -664,15 +669,9 @@ func nextTakesPreviousOutput() bool {
 }
 
 func makeConstantLiteral(action *ShortcutAction) {
-	if _, found := action.WFWorkflowActionParameters[UUID]; !found {
-		return
-	}
-	var actionUUID = action.WFWorkflowActionParameters[UUID].(string)
-	if outputName, found := uuids[actionUUID]; found {
-		newCodeLine(fmt.Sprintf("const %s = ", outputName))
-		code.WriteString(currentVariableValue)
-		code.WriteRune('\n')
-		currentVariableValue = ""
+	var actionUUID, _ = action.WFWorkflowActionParameters[UUID].(string)
+	if outputName, found := uuids[actionUUID]; found && actionUUID != "" {
+		writeConstant(outputName)
 	}
 }
 
