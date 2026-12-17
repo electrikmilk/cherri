@@ -32,9 +32,9 @@ go run . file.cherri --debug    # also writes .plist and _processed.cherri (sour
 go run . --help                 # all CLI flags (-o= sets output path)
 
 go test -run '^TestCherri$'       # compile and sign all tests/*.cherri (macOS)
-go test -run TestCherriNoSign     # same, no signing (non-macOS or fast iteration)
+go test -run TestCompileNoSign     # same, no signing (non-macOS or fast iteration)
 go test -run TestDecomp           # decompile tests/decomp-me.plist, diff against tests/decomp-expected.cherri
-go test -run '^TestRoundTrip$'    # decompile each compiled test and compile it again (run TestCherriNoSign first)
+go test -run '^TestRoundTrip$'    # decompile each compiled test and compile it again (run TestCompileNoSign first)
 go test -run TestActionIdentifiers
 
 cherri --action=actionName        # look up an action signature (requires build)
@@ -93,11 +93,11 @@ The decompiler (`decompile.go`) is meant to be a literal translation. Do not dec
 
 ## Testing
 
-Every `tests/*.cherri` (except `decomp-expected.cherri` and `decomp-me.cherri`) is compiled by `TestCherri`/`TestCherriNoSign`. When adding or changing a feature, add or update a test file, grouped by domain (e.g. `web.cherri`) rather than one per action. Test files need no `#include`s.
+Every `tests/*.cherri` (except `decomp-expected.cherri` and `decomp-me.cherri`) is compiled by `TestCherri`/`TestCompileNoSign`. When adding or changing a feature, add or update a test file, grouped by domain (e.g. `web.cherri`) rather than one per action. Test files need no `#include`s.
 
-**Verification:** On macOS, `go test -run '^TestCherri$'` is the required final check. `TestCherriNoSign` only shows compilation does not panic; signing is the only automated check that Shortcuts accepts the plist. After that, the user opens the `.shortcut` in QuickLook and imports it into Shortcuts.
+**Verification:** On macOS, `go test -run '^TestCherri$'` is the required final check. `TestCompileNoSign` only shows compilation does not panic; signing is the only automated check that Shortcuts accepts the plist. After that, the user opens the `.shortcut` in QuickLook and imports it into Shortcuts.
 
-**The compiler keeps its state in globals (e.g. the `actions` map), so tests cannot share a process.** A test that uses it calls `runIsolated`, which runs the test again in a new process if an earlier test already used the current one. That makes `go test ./...` and an unanchored `-run TestCherri` work. Anchor `-run` (`^TestCherri$`) to run one test, as an unanchored name also runs `TestCherriNoSign`.
+**The compiler keeps its state in globals (e.g. the `actions` map), so tests cannot share a process.** A test that uses it calls `runIsolated`, which runs the test again in a new process if an earlier test already used the current one. That makes `go test ./...` work.
 
 **`TestDecomp`** expects byte-for-byte equality. Regenerate `tests/decomp-expected.cherri` when decompiler output changes intentionally.
 

@@ -36,7 +36,7 @@
 
             # Only run tests that don't require network access
             # TestDecomp is excluded due to a pre-existing bug
-            checkFlags = [ "-run" "TestCherriNoSign" ];
+            checkFlags = [ "-run" "TestCompileNoSign" ];
 
             meta = with pkgs.lib; {
               description = "A language that compiles to Apple Shortcuts";

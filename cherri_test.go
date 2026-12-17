@@ -86,7 +86,7 @@ func TestCherri(t *testing.T) {
 	compileTests(t)
 }
 
-func TestCherriNoSign(t *testing.T) {
+func TestCompileNoSign(t *testing.T) {
 	if runIsolated(t) {
 		return
 	}
@@ -227,20 +227,20 @@ var roundTripGaps = map[string]string{
 // blocks and the decompiler does not write each one back.
 const roundTripNothingIdentifier = "is.workflow.actions.nothing"
 
-// TestRoundTrip decompiles each shortcut TestCherriNoSign compiled from the tests, compiles the code again and
+// TestRoundTrip decompiles each shortcut TestCompileNoSign compiled from the tests, compiles the code again and
 // expects the same actions in the same order. It does not compare parameters, as Cherri can write the same
 // Shortcut in more than one form.
 //
 // Run independently:
 //
-//	go test -run '^TestCherriNoSign$' && go test -run '^TestRoundTrip$'
+//	go test -run '^TestCompileNoSign$' && go test -run '^TestRoundTrip$'
 func TestRoundTrip(t *testing.T) {
 	var originals, globErr = filepath.Glob("tests/*" + unsignedEnd)
 	if globErr != nil {
 		t.Fatal(globErr)
 	}
 	if len(originals) == 0 {
-		t.Skip("no tests/*" + unsignedEnd + " files - run TestCherriNoSign first")
+		t.Skip("no tests/*" + unsignedEnd + " files - run TestCompileNoSign first")
 	}
 
 	var binary = filepath.Join(t.TempDir(), "cherri")

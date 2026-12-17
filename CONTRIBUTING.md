@@ -63,7 +63,7 @@ reproduce it and what environment it may be isolated to are clearly communicated
   a non-macOS platform, ensure you use the `--hubsign` option with a RoutineHub API key (`--routinehub-api-key=`) to test the Shortcut signs successfully. Never commit your API key.
 - Use `go test` to test Cherri using one of the following test names:
   - **macOS:** `go test -run TestCherri` Runs all Cherri code tests in the `/tests/` directory.
-  - **Linux, other:** `go test -run TestCherriNoSign` Runs all Cherri code tests, but skips signing the produced Shortcuts.
+  - **Linux, other:** `go test -run TestCompileNoSign` Runs all Cherri code tests, but skips signing the produced Shortcuts.
   - **All platforms:** `go test -run TestDecomp` Runs a decompilation test.
  
 ## AI policy
