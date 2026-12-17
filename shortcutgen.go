@@ -294,8 +294,6 @@ func makeMathValue(reference *WFActionReference, expression string, expressionPa
 		"WFInput":         attachmentValues(operandOne),
 		"WFMathOperand":   attachmentValues(operandTwo),
 	}, reference))
-
-	return
 }
 
 func makeDictionaryValue(value *any, fileItems bool) WFDictionaryFieldValue {
@@ -1213,9 +1211,7 @@ func generateInputContentItems() (inputContentItems []string) {
 			inputContentItems = append(inputContentItems, contentItems[input])
 		}
 	} else {
-		for _, input := range inputs {
-			inputContentItems = append(inputContentItems, input)
-		}
+		inputContentItems = append(inputContentItems, inputs...)
 	}
 	sort.Strings(inputContentItems)
 	return
@@ -1225,9 +1221,7 @@ func generateOutputContentItems() (outputContentItems []string) {
 	if len(outputs) == 0 {
 		return
 	}
-	for _, output := range outputs {
-		outputContentItems = append(outputContentItems, output)
-	}
+	outputContentItems = append(outputContentItems, outputs...)
 	return
 }
 

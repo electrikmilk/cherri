@@ -771,9 +771,9 @@ func generateActionParamDefinition(param parameterDefinition) string {
 	var definition strings.Builder
 	var argType string
 	if param.enum == "" {
-		argType = fmt.Sprintf("%s", param.validType)
+		argType = string(param.validType)
 	} else {
-		argType = fmt.Sprintf("%s", param.enum)
+		argType = param.enum
 		if args.Using("debug") && param.qty {
 			argType = "#" + argType
 		}

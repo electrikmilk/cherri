@@ -168,11 +168,6 @@ func peekActions(peek int) ShortcutAction {
 	return shortcut.WFWorkflowActions[actionIndex+peek]
 }
 
-// insertCodeComment creates a comment in the decompiled code.
-func insertCodeComment(comment string) {
-	newCodeLine(fmt.Sprintf("// %s\n", comment))
-}
-
 func checkParamIdentifiers(params map[string]interface{}) {
 	for _, key := range slices.Sorted(maps.Keys(params)) {
 		var paramValues, isMap = params[key].(map[string]interface{})
