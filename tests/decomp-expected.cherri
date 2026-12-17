@@ -206,3 +206,8 @@ const BatteryLevel = getBatteryLevel()
 
 if BatteryLevel > 5 && BatteryLevel < 90 {
 }
+
+menu "Switch" {
+item "On":
+item "Off":
+}

@@ -888,6 +888,9 @@ func decompMenu(action *ShortcutAction) {
 		var items, _ = params["WFMenuItems"].([]interface{})
 		menus[group] = []varValue{}
 		for _, item := range items {
+			if itemMap, isMap := item.(map[string]interface{}); isMap && itemMap["WFValue"] != nil {
+				item = itemMap["WFValue"]
+			}
 			menus[group] = append(menus[group], varValue{value: item})
 		}
 

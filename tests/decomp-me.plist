@@ -3283,6 +3283,62 @@
 					<integer>2</integer>
 				</dict>
 			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.choosefrommenu</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>GroupingIdentifier</key>
+					<string>CD1E2F3A-0000-4000-8000-0000000000B1</string>
+					<key>WFControlFlowMode</key>
+					<integer>0</integer>
+					<key>WFMenuItems</key>
+					<array>
+						<dict>
+							<key>WFItemType</key>
+							<integer>0</integer>
+							<key>WFValue</key>
+							<string>On</string>
+						</dict>
+						<string>Off</string>
+					</array>
+					<key>WFMenuPrompt</key>
+					<string>Switch</string>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.choosefrommenu</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>GroupingIdentifier</key>
+					<string>CD1E2F3A-0000-4000-8000-0000000000B1</string>
+					<key>WFControlFlowMode</key>
+					<integer>1</integer>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.choosefrommenu</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>GroupingIdentifier</key>
+					<string>CD1E2F3A-0000-4000-8000-0000000000B1</string>
+					<key>WFControlFlowMode</key>
+					<integer>1</integer>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.choosefrommenu</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>GroupingIdentifier</key>
+					<string>CD1E2F3A-0000-4000-8000-0000000000B1</string>
+					<key>WFControlFlowMode</key>
+					<integer>2</integer>
+				</dict>
+			</dict>
 		</array>
 		<key>WFWorkflowImportQuestions</key>
 		<array>
