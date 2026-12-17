@@ -340,6 +340,14 @@ var identifierMap map[string][]actionValue
 
 // actionIdentifiers returns the plist identifiers the action defined as call is written as.
 func actionIdentifiers(call string, definition *actionDefinition) []string {
+	if logicOnly(definition) {
+		if definition.overrideIdentifier == "" {
+			return nil
+		}
+
+		return []string{definition.overrideIdentifier}
+	}
+
 	var identifier = strings.ToLower(call)
 	if definition.identifier != "" {
 		identifier = definition.identifier
