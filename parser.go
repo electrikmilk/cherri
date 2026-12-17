@@ -1529,10 +1529,6 @@ func collectRepeat(identifier string) {
 	reachable()
 	var group = groupStatement(Repeat, &identifier)
 
-	var index string
-	if loopDepth > 1 {
-		index = fmt.Sprintf(" %d", loopDepth)
-	}
 	var repeatIndexIdentifier = collectIdentifier()
 
 	advance()
@@ -1563,7 +1559,7 @@ func collectRepeat(identifier string) {
 		valueType: timesType,
 		value:     timesValue,
 	})
-	declareLoopVariable(repeatIndexIdentifier, Integer, "Repeat Index"+index)
+	declareLoopVariable(repeatIndexIdentifier, Integer, loopDepth)
 
 	loopDepth++
 }
@@ -1572,10 +1568,6 @@ func collectRepeatEach(identifier string) {
 	reachable()
 	var group = groupStatement(RepeatWithEach, &identifier)
 
-	var index string
-	if loopDepth > 1 {
-		index = fmt.Sprintf(" %d", loopDepth)
-	}
 	var repeatItemIdentifier = collectIdentifier()
 
 	var repeatIndexIdentifier string
@@ -1614,20 +1606,30 @@ func collectRepeatEach(identifier string) {
 		valueType: iterableType,
 		value:     iterableValue,
 	})
-	declareLoopVariable(repeatItemIdentifier, String, "Repeat Item"+index)
+	declareLoopVariable(repeatItemIdentifier, String, loopDepth)
 	if repeatIndexIdentifier != "" {
-		declareLoopVariable(repeatIndexIdentifier, Integer, "Repeat Index"+index)
+		declareLoopVariable(repeatIndexIdentifier, Integer, loopDepth)
 	}
 
 	loopDepth++
 }
 
 // declareLoopVariable makes the variable a loop declares available inside the loop. It is the variable Shortcuts gives
-// the loop, named displayName there, so the compiler references it directly and has no action to set it. A loop that
-// declares _ has no variable.
-func declareLoopVariable(identifier string, valueType tokenType, displayName string) {
+// the loop, so the compiler references it directly and has no action to set it. Shortcuts names the index of a loop
+// Repeat Index and its item Repeat Item, followed by the depth of the loop when it is nested. A loop that declares _
+// has no variable.
+func declareLoopVariable(identifier string, valueType tokenType, depth int) {
 	if identifier == "_" {
 		return
+	}
+
+	var suffix string
+	if depth > 1 {
+		suffix = fmt.Sprintf(" %d", depth)
+	}
+	var displayName = "Repeat Item" + suffix
+	if valueType == Integer {
+		displayName = "Repeat Index" + suffix
 	}
 
 	tokens = append(tokens, token{
