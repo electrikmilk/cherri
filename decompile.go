@@ -323,7 +323,7 @@ func sanitizeOutputName(name *string) {
 // sanitizeIdentifier strips special characters and replaces dashes with underscores.
 func sanitizeIdentifier(identifier *string) {
 	if specialCharsRegex == nil {
-		specialCharsRegex = regexp.MustCompile("[^a-zA-Z0-9_]+")
+		specialCharsRegex = regexp.MustCompile(`[^\p{L}0-9_]+`)
 	}
 	if strings.Contains(*identifier, " ") {
 		var words = strings.Split(strings.TrimSpace(*identifier), " ")

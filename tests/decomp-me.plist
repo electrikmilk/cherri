@@ -3373,6 +3373,45 @@
 					<integer>2</integer>
 				</dict>
 			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.gettext</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>CustomOutputName</key>
+					<string>Détails des images</string>
+					<key>UUID</key>
+					<string>EF1A2B3C-0000-4000-8000-0000000000D1</string>
+					<key>WFTextActionText</key>
+					<string>accents</string>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.gettext</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>CustomOutputName</key>
+					<string>画像</string>
+					<key>UUID</key>
+					<string>EF1A2B3C-0000-4000-8000-0000000000D2</string>
+					<key>WFTextActionText</key>
+					<string>letters only</string>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.gettext</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>CustomOutputName</key>
+					<string>từ điển</string>
+					<key>UUID</key>
+					<string>EF1A2B3C-0000-4000-8000-0000000000D3</string>
+					<key>WFTextActionText</key>
+					<string>vietnamese</string>
+				</dict>
+			</dict>
 		</array>
 		<key>WFWorkflowImportQuestions</key>
 		<array>

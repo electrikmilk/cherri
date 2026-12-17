@@ -214,3 +214,6 @@ item "Off":
 
 if  {
 }
+const DétailsDesImages = "accents"
+const 画像 = "letters only"
+const TừĐiển = "vietnamese"
