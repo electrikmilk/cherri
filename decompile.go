@@ -305,8 +305,17 @@ func mapUUID(uuid string, varName string) {
 	var outputName string
 	if _, found := uuids[uuid]; !found {
 		outputName = varName
-		sanitizeIdentifier(&outputName)
+		sanitizeOutputName(&outputName)
 		uuids[uuid] = checkDuplicateOutputName(outputName)
+	}
+}
+
+// sanitizeOutputName sanitizes the name of an output. A constant is read by its bare name, which Cherri reads as a
+// number if the name starts with a digit.
+func sanitizeOutputName(name *string) {
+	sanitizeIdentifier(name)
+	if *name != "" && (*name)[0] >= '0' && (*name)[0] <= '9' {
+		*name = "i" + *name
 	}
 }
 
@@ -1508,7 +1517,7 @@ func decompReference(reference Value) string {
 		if outputName, isOutput := uuids[reference.OutputUUID]; isOutput {
 			name = outputName
 		}
-		sanitizeIdentifier(&name)
+		sanitizeOutputName(&name)
 	}
 
 	if len(reference.Aggrandizements) != 0 {

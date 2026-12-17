@@ -163,3 +163,7 @@ const RepeatAgain = repeat _ for 2 {
 	const Text4 = "again"
 }
 @repeated = RepeatAgain
+const i2 = "numbered"
+// After the numbered text
+
+@numberedLater = i2
