@@ -3412,6 +3412,19 @@
 					<string>vietnamese</string>
 				</dict>
 			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.askllm</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>FollowUp</key>
+					<false/>
+					<key>WFLLMModel</key>
+					<string>Private Cloud Compute</string>
+					<key>WFLLMPrompt</key>
+					<string>Name a color</string>
+				</dict>
+			</dict>
 		</array>
 		<key>WFWorkflowImportQuestions</key>
 		<array>

@@ -413,6 +413,7 @@ func resetParser() {
 	decompilingDictionary = false
 	macDefinition = false
 	setMacDefinition = false
+	definedVersion = 0
 	appIds = nil
 	pasteables = nil
 	usedEnums = nil

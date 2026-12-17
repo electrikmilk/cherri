@@ -1,3 +1,5 @@
+#define version 26
+#include 'actions/intelligence'
 #include 'actions/device'
 #include 'actions/network'
 #define mac true
@@ -217,3 +219,4 @@ if  {
 const DétailsDesImages = "accents"
 const 画像 = "letters only"
 const TừĐiển = "vietnamese"
+askCloudLLM("Name a color", false)

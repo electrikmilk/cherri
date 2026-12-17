@@ -1676,6 +1676,36 @@ func popLine(line string) {
 var macDefinition bool
 var setMacDefinition bool
 
+// definedVersion is the version the decompiled code defines, or 0 if it does not define one.
+var definedVersion float64
+
+// defineActionVersion defines the version the code is written for when the action was removed in an older one than the
+// compiler writes for by default. It defines the oldest of the versions the actions of the Shortcut were removed in.
+func defineActionVersion(name string, action actionDefinition) {
+	if action.maxVersion != 0 && action.maxVersion < iosVersion && (definedVersion == 0 || action.maxVersion < definedVersion) {
+		var version = formatVersionNumber(action.maxVersion)
+		if _, found := versions[version]; !found {
+			decompWarning(fmt.Sprintf("%s() was removed in version %s, which cannot be defined.", name, version))
+			return
+		}
+
+		var previous = fmt.Sprintf("#define version %s\n", formatVersionNumber(definedVersion))
+		var defineLine = fmt.Sprintf("#define version %s", version)
+		if definedVersion == 0 {
+			popLine(defineLine)
+		} else {
+			var replaced = strings.Replace(code.String(), previous, defineLine+"\n", 1)
+			code.Reset()
+			code.WriteString(replaced)
+		}
+		definedVersion = action.maxVersion
+	}
+
+	if definedVersion != 0 && action.minVersion > definedVersion {
+		decompWarning(fmt.Sprintf("%s() requires version %s or later, but the Shortcut also uses an action removed in version %s.", name, formatVersionNumber(action.minVersion), formatVersionNumber(definedVersion)))
+	}
+}
+
 func decompAction(action *ShortcutAction) {
 	if isClearControlFlowOutput(action) {
 		return
@@ -1736,6 +1766,8 @@ func makeActionCallCode(action *ShortcutAction) string {
 		popLine(fmt.Sprintf("#define mac %v", macDefinition))
 		setMacDefinition = true
 	}
+
+	defineActionVersion(matchedIdentifier, matchedAction)
 
 	actionCallCode.WriteString(matchedIdentifier + "(")
 
