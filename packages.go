@@ -285,7 +285,7 @@ func writePackage() {
 
 	var info, infoErr = os.OpenFile("info.plist", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0644)
 	handle(infoErr)
-	defer info.Close()
+	defer handleClose(info)
 
 	var plistEncoder = plist.NewEncoder(info)
 	if args.Using("debug") {

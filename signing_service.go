@@ -127,7 +127,7 @@ func requestSignedShortcut() []byte {
 	}
 	var response, resErr = client.Do(request)
 	handle(resErr)
-	defer response.Body.Close()
+	defer handleClose(response.Body)
 
 	// Checked before the content type because error responses can have any content type.
 	if response.StatusCode != http.StatusOK {

@@ -344,7 +344,7 @@ func getActions(idPattern string) ([]actionTool, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer handleClose(rows)
 
 	var tools []actionTool
 	for rows.Next() {
@@ -385,7 +385,7 @@ func getActionParams(toolId string) ([]toolParam, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer handleClose(rows)
 
 	var params []toolParam
 	for rows.Next() {
@@ -509,7 +509,7 @@ func getParamEnums(identifier string, key string) ([]enumerationCase, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer handleClose(rows)
 
 	var enums []enumerationCase
 	for rows.Next() {

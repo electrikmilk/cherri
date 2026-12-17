@@ -7,6 +7,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -200,6 +201,10 @@ func handle(err error) {
 	} else {
 		panic(err)
 	}
+}
+
+func handleClose(closer io.Closer) {
+	handle(closer.Close())
 }
 
 func createInternalDir() {

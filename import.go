@@ -70,7 +70,7 @@ func downloadShortcut() []byte {
 
 	var apiResponse, apiErr = http.Get(importPath)
 	handle(apiErr)
-	defer apiResponse.Body.Close()
+	defer handleClose(apiResponse.Body)
 	if apiResponse.StatusCode != http.StatusOK {
 		exit("import: Failed to get Shortcut file URL from iCloud Shortcuts API.")
 	}
@@ -85,7 +85,7 @@ func downloadShortcut() []byte {
 
 	var response, httpErr = http.Get(downloadURL)
 	handle(httpErr)
-	defer response.Body.Close()
+	defer handleClose(response.Body)
 	if response.StatusCode != http.StatusOK {
 		exit("icloud: Failed to download Shortcut file :(")
 	}
