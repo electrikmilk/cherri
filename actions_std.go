@@ -65,7 +65,6 @@ var actions = map[string]*actionDefinition{
 				open = decompValue(openWhenRun)
 			}
 
-			// Positional: trailing defaults are omitted.
 			arguments = []string{decompValue(params["name"]), decompValue(params["dateComponents"]), allowsSnooze, days, open}
 			arguments = trimDefaultArguments(arguments, []string{"", "", "true", "nil", "true"}, 2)
 

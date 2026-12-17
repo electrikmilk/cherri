@@ -1791,7 +1791,6 @@ func actionIdentifierEnd(identifier string) string {
 }
 
 func decompActionArguments(actionCallCode *strings.Builder, matchedAction *actionDefinition, action *ShortcutAction) {
-	// Positional: gaps get defaults, trailing optionals are omitted.
 	var arguments []string
 	var writtenCount int
 	for _, param := range matchedAction.parameters {
