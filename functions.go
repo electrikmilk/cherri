@@ -21,7 +21,9 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/electrikmilk/args-parser"
@@ -155,7 +157,8 @@ func generateFunctionsHeader() string {
 
 func generateFunctions(functionsHeader *strings.Builder) {
 	var outputActionRegex = regexp.MustCompile(`(?:must)?[o|O]utput(?:OrClipboard)?\((.*?)\)`)
-	for identifier, function := range functions {
+	for _, identifier := range slices.Sorted(maps.Keys(functions)) {
+		var function = functions[identifier]
 		if !function.used {
 			continue
 		}
