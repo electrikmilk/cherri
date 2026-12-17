@@ -1857,22 +1857,11 @@ func makeDefaultValue(param parameterDefinition) string {
 }
 
 func makeRawAction(action *ShortcutAction) string {
-	var paramsSize = len(action.WFWorkflowActionParameters)
-	var onlyUUIDParam = false
-	var onlyOutputNameParam = false
-	if paramsSize > 1 {
-		if _, found := action.WFWorkflowActionParameters[UUID]; found {
-			onlyUUIDParam = found
-		}
-		if _, found := action.WFWorkflowActionParameters["CustomOutputName"]; found {
-			onlyOutputNameParam = found
-		}
-	}
-	if paramsSize == 0 || (onlyUUIDParam && onlyOutputNameParam) {
+	var rawParams = processRawParameters(maps.Clone(action.WFWorkflowActionParameters))
+	if len(rawParams) == 0 {
 		return fmt.Sprintf("rawAction(\"%s\")", action.WFWorkflowActionIdentifier)
 	}
 
-	var rawParams = processRawParameters(action.WFWorkflowActionParameters)
 	var jb, jsonErr = json.MarshalIndent(rawParams, strings.Repeat("\t", tabLevel), "\t")
 	handle(jsonErr)
 

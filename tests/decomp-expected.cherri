@@ -191,3 +191,9 @@ getWifiDetail("Network Name")
 lowercase("Quiet")
 url("https://cherrilang.org")
 openApp("com.apple.mobilesafari")
+const RawResult = rawAction("com.example.UnknownAction", {
+	"Setting": "on"
+})
+// After the raw action
+
+@rawVar = RawResult
