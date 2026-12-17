@@ -239,6 +239,9 @@ func outputNameTaken(name string) bool {
 		return true
 	}
 	if args.Using("import") {
+		if _, isVariable := variables[name]; isVariable {
+			return true
+		}
 		for _, outputName := range uuids {
 			if outputName == name {
 				return true

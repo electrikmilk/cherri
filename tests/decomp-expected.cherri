@@ -180,3 +180,7 @@ repeat _ for 3 {
 filterFiles(nil)
 filterFiles(nil, 7)
 getWindows("Name", "asc")
+const clash1 = "shared name"
+// After the text named like a variable
+
+@clash = clash1
