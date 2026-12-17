@@ -12,7 +12,9 @@
 
 package main
 
-var iconGlyph int64 = 61440
+const defaultIconGlyph int64 = 61440
+
+var iconGlyph = defaultIconGlyph
 
 var glyphs = map[string]int{
 	"car":                        59452,

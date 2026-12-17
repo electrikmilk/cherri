@@ -381,10 +381,10 @@ func resetParser() {
 	activeLoopVariables = map[string]bool{}
 	groupingIdx = 0
 	variables = map[string]varValue{}
-	iconColor = -1263359489
-	iconGlyph = 61440
-	clientVersion = "900"
-	iosVersion = 27.2
+	iconColor = defaultIconColor
+	iconGlyph = defaultIconGlyph
+	clientVersion = defaultClientVersion
+	iosVersion = defaultIOSVersion
 	questions = map[string]*question{}
 	hasShortcutInputVariables = false
 	tabLevel = 0
@@ -397,7 +397,10 @@ func resetParser() {
 	lineOrigins = nil
 	workflowName = ""
 	menus = map[string][]varValue{}
+	automationTriggers = nil
 	uuids = map[string]string{}
+	currentOutputName = ""
+	duplicateDelta = 0
 	functions = map[string]*function{}
 	shortcut = Shortcut{}
 	actionIndex = 0

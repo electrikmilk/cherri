@@ -226,7 +226,10 @@ var colors = map[string]int{
 	"gray":       3031607807,
 	"taupe":      2846468607,
 }
-var iconColor = 3031607807
+
+const defaultIconColor = 3031607807
+
+var iconColor = defaultIconColor
 
 var altColors = map[string]int{
 	"red":        -12365313,
@@ -588,8 +591,12 @@ var versions = map[string]string{
 	"13":     "600",
 	"12":     "500",
 }
-var clientVersion = versions["27.2"]
-var iosVersion = 27.2
+
+const defaultIOSVersion = 27.2
+
+var defaultClientVersion = versions["27.2"]
+var clientVersion = defaultClientVersion
+var iosVersion = defaultIOSVersion
 
 /* Conditionals */
 
