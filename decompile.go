@@ -1788,7 +1788,7 @@ func decompArgumentValue(param parameterDefinition, action *ShortcutAction) stri
 		return identifier
 	}
 	var value, found = action.WFWorkflowActionParameters[param.key]
-	if !found {
+	if !found || (param.key == "WFContentItemLimitNumber" && !limitIsEnabled(action)) {
 		return ""
 	}
 

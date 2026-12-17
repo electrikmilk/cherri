@@ -1,3 +1,5 @@
+#define mac true
+#include 'actions/mac'
 #include 'actions/text'
 #include 'actions/documents'
 #include 'actions/calendar'
@@ -175,3 +177,6 @@ repeat _ for 2 {
 repeat _ for 3 {
 	const Text6 = "hushed"
 }
+filterFiles(nil)
+filterFiles(nil, 7)
+getWindows("Name", "asc")

@@ -685,10 +685,15 @@ var actions = map[string]*actionDefinition{
 				}
 			}
 
+			var limit any
+			if limitIsEnabled(action) {
+				limit = action.WFWorkflowActionParameters["WFContentItemLimitNumber"]
+			}
+
 			arguments = []string{
 				decompValue(action.WFWorkflowActionParameters["WFContentItemSortProperty"]),
 				decompValue(order),
-				decompValue(action.WFWorkflowActionParameters["WFContentItemLimitNumber"]),
+				decompValue(limit),
 			}
 			for len(arguments) > 0 && end(arguments) == "nil" {
 				arguments = arguments[:len(arguments)-1]
@@ -1014,6 +1019,13 @@ var actions = map[string]*actionDefinition{
 			}
 		},
 	},
+}
+
+// limitIsEnabled reports whether the limit of the action is on. Shortcuts ignores the limit number unless it is.
+func limitIsEnabled(action *ShortcutAction) bool {
+	var enabled, _ = action.WFWorkflowActionParameters["WFContentItemLimitEnabled"].(bool)
+
+	return enabled
 }
 
 // limitEnabledParams turns the limit on only when the call reaches the limit argument, because Shortcuts ignores

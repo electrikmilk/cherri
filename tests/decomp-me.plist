@@ -2936,6 +2936,43 @@
 					<integer>2</integer>
 				</dict>
 			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.filter.files</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>WFContentItemLimitEnabled</key>
+					<false/>
+					<key>WFContentItemLimitNumber</key>
+					<integer>5</integer>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.filter.files</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>WFContentItemLimitEnabled</key>
+					<true/>
+					<key>WFContentItemLimitNumber</key>
+					<integer>7</integer>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.filter.windows</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>WFContentItemLimitEnabled</key>
+					<false/>
+					<key>WFContentItemLimitNumber</key>
+					<integer>3</integer>
+					<key>WFContentItemSortProperty</key>
+					<string>Name</string>
+					<key>WFContentItemSortOrder</key>
+					<string>A to Z</string>
+				</dict>
+			</dict>
 		</array>
 		<key>WFWorkflowImportQuestions</key>
 		<array>
