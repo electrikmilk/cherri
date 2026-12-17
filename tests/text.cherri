@@ -70,7 +70,7 @@ const rejoined = joinText(@lines)
 @shownNumber = 7
 const shownText = uppercase("{@shownNumber}")
 if shownText != "7" {
-    mustOutput("❌ FAIL: number as text — got {shownText}, expected '7'", "❌ FAIL: number as text — got {shownText}, expected '7'")
+    mustOutput("❌ FAIL: number as text - got {shownText}, expected '7'", "❌ FAIL: number as text - got {shownText}, expected '7'")
 }
 
 show("✅ All tests passed")
