@@ -1624,7 +1624,7 @@ func decompAttachmentString(attachmentString *string, attachments map[string]int
 	if !decompilingDictionary && !decompilingText {
 		if originalString == ObjectReplaceCharStr {
 			*attachmentString = strings.Trim(*attachmentString, "{}")
-		} else if !strings.Contains("\"", *attachmentString) {
+		} else {
 			*attachmentString = fmt.Sprintf("\"%s\"", *attachmentString)
 		}
 	}
