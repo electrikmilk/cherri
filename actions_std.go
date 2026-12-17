@@ -67,11 +67,7 @@ var actions = map[string]*actionDefinition{
 
 			// Positional: trailing defaults are omitted.
 			arguments = []string{decompValue(params["name"]), decompValue(params["dateComponents"]), allowsSnooze, days, open}
-			var defaults = []string{"", "", "true", "nil", "true"}
-			for len(arguments) > 2 && end(arguments) == end(defaults) {
-				arguments = arguments[:len(arguments)-1]
-				defaults = defaults[:len(defaults)-1]
-			}
+			arguments = trimDefaultArguments(arguments, []string{"", "", "true", "nil", "true"}, 2)
 
 			return
 		},
@@ -695,9 +691,7 @@ var actions = map[string]*actionDefinition{
 				decompValue(order),
 				decompValue(limit),
 			}
-			for len(arguments) > 0 && end(arguments) == "nil" {
-				arguments = arguments[:len(arguments)-1]
-			}
+			arguments = trimDefaultArguments(arguments, []string{"nil", "nil", "nil"}, 0)
 
 			return
 		},
@@ -1019,6 +1013,17 @@ var actions = map[string]*actionDefinition{
 			}
 		},
 	},
+}
+
+// trimDefaultArguments drops the arguments from the end that are the same as their defaults, but keeps the first
+// keep arguments.
+func trimDefaultArguments(arguments []string, defaults []string, keep int) []string {
+	for len(arguments) > keep && end(arguments) == end(defaults) {
+		arguments = arguments[:len(arguments)-1]
+		defaults = defaults[:len(defaults)-1]
+	}
+
+	return arguments
 }
 
 // limitIsEnabled reports whether the limit of the action is on. Shortcuts ignores the limit number unless it is.
