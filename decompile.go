@@ -170,26 +170,32 @@ func peekActions(peek int) ShortcutAction {
 
 func checkParamIdentifiers(params map[string]interface{}) {
 	for _, key := range slices.Sorted(maps.Keys(params)) {
+		if items, isList := params[key].([]interface{}); isList {
+			mapDictionaryValueIdentifiers(mapDictionaryItems(items))
+			continue
+		}
+
 		var paramValues, isMap = params[key].(map[string]interface{})
 		if !isMap {
 			continue
 		}
 		checkParamValueAttachments(paramValues)
 
-		if _, found := paramValues["Variable"]; found {
-			var paramVariable = paramValues["Variable"].(map[string]interface{})
+		if paramVariable, isVariable := paramValues["Variable"].(map[string]interface{}); isVariable {
 			checkParamValueAttachments(paramVariable)
 		}
 
-		if _, found := paramValues["WFConditions"]; found {
-			var wfConditions = paramValues["WFConditions"].(map[string]interface{})
-			var value = wfConditions["Value"].(map[string]interface{})
-			if value["WFActionParameterFilterTemplates"] != nil {
-				for _, filtertemplate := range value["WFActionParameterFilterTemplates"].([]interface{}) {
-					var paramFilterTemplate = filtertemplate.(map[string]interface{})
-					checkParamIdentifiers(paramFilterTemplate["WFInput"].(map[string]interface{}))
-				}
-			}
+		checkFilterTemplateIdentifiers(paramValues)
+	}
+}
+
+// checkFilterTemplateIdentifiers maps the identifiers of the conditions of a value that holds filter templates.
+func checkFilterTemplateIdentifiers(param map[string]interface{}) {
+	var value, _ = param["Value"].(map[string]interface{})
+	var templates, _ = value["WFActionParameterFilterTemplates"].([]interface{})
+	for _, filterTemplate := range templates {
+		if template, isMap := filterTemplate.(map[string]interface{}); isMap {
+			checkParamIdentifiers(template)
 		}
 	}
 }

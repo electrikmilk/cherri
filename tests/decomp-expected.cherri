@@ -200,3 +200,9 @@ const RawResult = rawAction("com.example.UnknownAction", {
 const Dictionary3 = {
 	"emptyNested": {}
 }
+const ListedText = "item one"
+list(ListedText)
+const BatteryLevel = getBatteryLevel()
+
+if BatteryLevel > 5 && BatteryLevel < 90 {
+}
