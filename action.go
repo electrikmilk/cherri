@@ -721,7 +721,7 @@ func generateActionDoc() string {
 
 	if currentAction.definition.doc.warning != "" {
 		if args.Using("no-ansi") {
-			actionDoc.WriteString(fmt.Sprintf("{: .warning }\n%s\n\n", currentAction.definition.doc.warning))
+			fmt.Fprintf(&actionDoc, "{: .warning }\n%s\n\n", currentAction.definition.doc.warning)
 		} else {
 			actionDoc.WriteString(ansi("Warning: "+currentAction.definition.doc.warning, yellow, bold, underline))
 			actionDoc.WriteRune('\n')

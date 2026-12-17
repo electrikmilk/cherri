@@ -801,14 +801,14 @@ func decompVariable(action *ShortcutAction) {
 	}
 
 	if currentVariableValue != "" {
-		code.WriteString(fmt.Sprintf(" %s %s", operator, currentVariableValue))
+		fmt.Fprintf(&code, " %s %s", operator, currentVariableValue)
 	} else if action.WFWorkflowActionParameters["WFInput"] == nil && appendedVariables[variableName] {
 		// The compiler only appends to a variable it knows is an array, and writes an empty one with no input.
 		code.WriteString(" = []")
 	} else {
 		var decompInput = decompValue(action.WFWorkflowActionParameters["WFInput"])
 		if decompInput != "" {
-			code.WriteString(fmt.Sprintf(" %s %s", operator, decompInput))
+			fmt.Fprintf(&code, " %s %s", operator, decompInput)
 		}
 	}
 
@@ -1131,7 +1131,7 @@ func decompConditions(action *ShortcutAction) {
 			decompCondition(condition.(map[string]interface{}), action)
 
 			if i != conditionsLen-1 {
-				code.WriteString(fmt.Sprintf(" %s ", paramFilterPrefix))
+				fmt.Fprintf(&code, " %s ", paramFilterPrefix)
 			}
 		}
 	} else {
@@ -1643,7 +1643,7 @@ func decompAggrandizements(reference *string, aggrs []Aggrandizement) {
 func popLine(line string) {
 	var saveCode = code.String()
 	code.Reset()
-	code.WriteString(fmt.Sprintf("%s\n%s", line, saveCode))
+	fmt.Fprintf(&code, "%s\n%s", line, saveCode)
 }
 
 var macDefinition bool

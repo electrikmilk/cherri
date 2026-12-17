@@ -847,7 +847,7 @@ var actions = map[string]*actionDefinition{
 			wrapVariableReference(&subtitle)
 
 			var vcard strings.Builder
-			vcard.WriteString(fmt.Sprintf("BEGIN:VCARD\nVERSION:3.0\nN;CHARSET=utf-8:%s\nORG:%s\n", title, subtitle))
+			fmt.Fprintf(&vcard, "BEGIN:VCARD\nVERSION:3.0\nN;CHARSET=utf-8:%s\nORG:%s\n", title, subtitle)
 
 			if len(args) > 2 {
 				var photo string
@@ -859,7 +859,7 @@ var actions = map[string]*actionDefinition{
 				}
 
 				if photo != "" {
-					vcard.WriteString(fmt.Sprintf("PHOTO;ENCODING=b:%s\n", photo))
+					fmt.Fprintf(&vcard, "PHOTO;ENCODING=b:%s\n", photo)
 				}
 			}
 
