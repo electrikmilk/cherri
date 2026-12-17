@@ -1132,13 +1132,16 @@ func decompConditional(action *ShortcutAction) {
 
 func decompConditions(action *ShortcutAction) {
 	if action.WFWorkflowActionParameters["WFConditions"] != nil {
-		var conditions = action.WFWorkflowActionParameters["WFConditions"].(map[string]interface{})
-		var conditionValue = conditions["Value"].(map[string]interface{})
+		var conditions, _ = action.WFWorkflowActionParameters["WFConditions"].(map[string]interface{})
+		var conditionValue, _ = conditions["Value"].(map[string]interface{})
 		var intFilterPrefix, convErr = strconv.Atoi(fmt.Sprintf("%d", conditionValue["WFActionParameterFilterPrefix"]))
 		handle(convErr)
 		var paramFilterPrefix = convertFilterPrefix(intFilterPrefix)
-		var filterTemplates = conditionValue["WFActionParameterFilterTemplates"].([]interface{})
+		var filterTemplates, _ = conditionValue["WFActionParameterFilterTemplates"].([]interface{})
 		var conditionsLen = len(filterTemplates)
+		if conditionsLen == 0 {
+			decompWarning("If has no conditions, which cannot be written.")
+		}
 		for i, condition := range filterTemplates {
 			decompCondition(condition.(map[string]interface{}), action)
 

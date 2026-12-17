@@ -211,3 +211,6 @@ menu "Switch" {
 item "On":
 item "Off":
 }
+
+if  {
+}

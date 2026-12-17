@@ -3339,6 +3339,40 @@
 					<integer>2</integer>
 				</dict>
 			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.conditional</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>GroupingIdentifier</key>
+					<string>DE1F2A3B-0000-4000-8000-0000000000C1</string>
+					<key>WFConditions</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>WFActionParameterFilterPrefix</key>
+							<integer>1</integer>
+							<key>WFActionParameterFilterTemplates</key>
+							<array/>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFContentPredicateTableTemplate</string>
+					</dict>
+					<key>WFControlFlowMode</key>
+					<integer>0</integer>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.conditional</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>GroupingIdentifier</key>
+					<string>DE1F2A3B-0000-4000-8000-0000000000C1</string>
+					<key>WFControlFlowMode</key>
+					<integer>2</integer>
+				</dict>
+			</dict>
 		</array>
 		<key>WFWorkflowImportQuestions</key>
 		<array>
