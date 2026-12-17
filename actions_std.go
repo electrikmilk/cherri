@@ -23,6 +23,7 @@ const AppendVariableIdentifier = "is.workflow.actions.appendvariable"
 var weekdays = []string{"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
 
 var fileLabelsMap = map[string]int{
+	"none":   0,
 	"red":    6,
 	"orange": 7,
 	"yellow": 5,

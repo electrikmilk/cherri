@@ -4,6 +4,7 @@
 
 labelFile(@files, "red")
 labelFile(@files, "blue")
+labelFile(@files, "none")
 
 filterFiles(@files)
 filterFiles(@files, 5)
