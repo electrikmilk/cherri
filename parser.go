@@ -1623,13 +1623,12 @@ func declareLoopVariable(identifier string, valueType tokenType, depth int) {
 		return
 	}
 
-	var suffix string
-	if depth > 1 {
-		suffix = fmt.Sprintf(" %d", depth)
-	}
-	var displayName = "Repeat Item" + suffix
+	var displayName = "Repeat Item"
 	if valueType == Integer {
-		displayName = "Repeat Index" + suffix
+		displayName = "Repeat Index"
+	}
+	if depth > 1 {
+		displayName += " " + strconv.Itoa(depth)
 	}
 
 	tokens = append(tokens, token{
