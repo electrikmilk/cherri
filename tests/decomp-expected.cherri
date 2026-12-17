@@ -1,3 +1,4 @@
+#include 'actions/network'
 #define mac true
 #include 'actions/mac'
 #include 'actions/text'
@@ -184,3 +185,5 @@ const clash1 = "shared name"
 // After the text named like a variable
 
 @clash = clash1
+getWifiDetail("Network Name")
+lowercase("Quiet")

@@ -1972,12 +1972,16 @@ func matchSplitAction(splitActions *[]actionValue, parameters map[string]any, id
 	*definition = *best.action.definition
 }
 
-// scoreSplitAction scores how well parameters match splitAction. It does not match if a parameter the action fixes is
-// missing or has another value.
+// scoreSplitAction scores how well parameters match splitAction. It does not match if a parameter the action fixes has
+// another value. Shortcuts leaves out a value that is still its default, so a missing one says nothing either way.
 func scoreSplitAction(splitAction actionValue, parameters map[string]any) (match actionMatch, matches bool) {
 	match.action = splitAction
 	for key, value := range fixedParameters(splitAction.definition) {
-		if !reflect.DeepEqual(value, parameters[key]) {
+		var stored, isStored = parameters[key]
+		if !isStored {
+			continue
+		}
+		if !reflect.DeepEqual(value, stored) {
 			return match, false
 		}
 		match.fixed++
