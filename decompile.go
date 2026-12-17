@@ -1792,6 +1792,9 @@ func decompActionArguments(actionCallCode *strings.Builder, matchedAction *actio
 		}
 		if argValue == "" {
 			argValue = makeDefaultValue(param)
+			if argValue == "nil" && !param.optional {
+				decompWarning(fmt.Sprintf("%s has no %s. It takes the output of the action before it, which cannot be written.", actionIdentifierEnd(action.WFWorkflowActionIdentifier), param.name))
+			}
 		}
 		arguments = append(arguments, argValue)
 	}
