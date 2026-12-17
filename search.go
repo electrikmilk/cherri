@@ -66,7 +66,7 @@ func actionsSearch() {
 				result = docResult
 			}
 
-			actionSearchResults.WriteString(fmt.Sprintf("\n- %s\n%s\n\n", result, definition))
+			fmt.Fprintf(&actionSearchResults, "\n- %s\n%s\n\n", result, definition)
 		}
 	}
 	if actionSearchResults.Len() > 0 {
@@ -138,7 +138,7 @@ func glyphsSearch() {
 	for glyphIdentifier := range glyphs {
 		var matched, result = matchString(&glyphIdentifier, &identifier)
 		if matched {
-			searchResults.WriteString(fmt.Sprintf("- %s\n", result))
+			fmt.Fprintf(&searchResults, "- %s\n", result)
 		}
 	}
 	if searchResults.Len() > 0 {
@@ -170,7 +170,7 @@ func citySearchResults(search string) string {
 	for _, city := range slices.Sorted(maps.Keys(worldClockCities)) {
 		var matched, result = matchString(&city, &search)
 		if matched {
-			matches.WriteString(fmt.Sprintf("- %s\n", result))
+			fmt.Fprintf(&matches, "- %s\n", result)
 		}
 	}
 	if matches.Len() == 0 {

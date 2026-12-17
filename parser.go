@@ -398,7 +398,7 @@ func collectExpression(valueType *tokenType, value *any, expression *strings.Bui
 func collectOperations(expression *strings.Builder) {
 	for operatorAhead() {
 		skipInlineWhitespace()
-		expression.WriteString(fmt.Sprintf(" %c ", char))
+		fmt.Fprintf(expression, " %c ", char)
 		advance()
 		collectOperand(expression)
 	}
@@ -2921,7 +2921,7 @@ func makeValueList(title string, list []string, value string) string {
 		if matched {
 			matchedItem = result
 		}
-		formattedList.WriteString(fmt.Sprintf("- %s\n", matchedItem))
+		fmt.Fprintf(&formattedList, "- %s\n", matchedItem)
 	}
 
 	return formattedList.String()

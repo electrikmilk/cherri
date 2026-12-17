@@ -191,23 +191,23 @@ func handleFunctionArguments(functionsHeader *strings.Builder, identifier string
 		var idx = i + 1
 		var argumentReference = fmt.Sprintf("_cherri_%s_arg_%d_%s", identifier, idx, param.name)
 
-		functionsHeader.WriteString(fmt.Sprintf("                const %s = getListItem(_cherri_function_args, %d)\n", argumentReference, idx))
-		functionsHeader.WriteString(fmt.Sprintf("                @%s: %s\n                ", param.name, param.validType))
+		fmt.Fprintf(functionsHeader, "                const %s = getListItem(_cherri_function_args, %d)\n", argumentReference, idx)
+		fmt.Fprintf(functionsHeader, "                @%s: %s\n                ", param.name, param.validType)
 
 		switch param.validType {
 		case String:
-			functionsHeader.WriteString(fmt.Sprintf("@%s = \"{%s}\"\n", param.name, argumentReference))
+			fmt.Fprintf(functionsHeader, "@%s = \"{%s}\"\n", param.name, argumentReference)
 		case Integer, Float, Bool:
-			functionsHeader.WriteString(fmt.Sprintf("@%s = number(%s)\n", param.name, argumentReference))
+			fmt.Fprintf(functionsHeader, "@%s = number(%s)\n", param.name, argumentReference)
 		case Dict:
-			functionsHeader.WriteString(fmt.Sprintf("@%s = getDictionary(%s)\n", param.name, argumentReference))
+			fmt.Fprintf(functionsHeader, "@%s = getDictionary(%s)\n", param.name, argumentReference)
 		case Arr:
-			functionsHeader.WriteString(fmt.Sprintf("const %s_array_dictionary = getDictionary(%s)\n", argumentReference, argumentReference))
-			functionsHeader.WriteString(fmt.Sprintf("                const %s_array = getValue(%s_array_dictionary,\"array\")\n", argumentReference, argumentReference))
-			functionsHeader.WriteString(fmt.Sprintf("                for %s_array_item in %s_array {\n", argumentReference, argumentReference))
-			functionsHeader.WriteString(fmt.Sprintf("                    @%s += %s_array_item\n                }", param.name, argumentReference))
+			fmt.Fprintf(functionsHeader, "const %s_array_dictionary = getDictionary(%s)\n", argumentReference, argumentReference)
+			fmt.Fprintf(functionsHeader, "                const %s_array = getValue(%s_array_dictionary,\"array\")\n", argumentReference, argumentReference)
+			fmt.Fprintf(functionsHeader, "                for %s_array_item in %s_array {\n", argumentReference, argumentReference)
+			fmt.Fprintf(functionsHeader, "                    @%s += %s_array_item\n                }", param.name, argumentReference)
 		default:
-			functionsHeader.WriteString(fmt.Sprintf("@%s = %s\n", param.name, argumentReference))
+			fmt.Fprintf(functionsHeader, "@%s = %s\n", param.name, argumentReference)
 		}
 
 		if param.defaultValue != nil {
@@ -216,8 +216,8 @@ func handleFunctionArguments(functionsHeader *strings.Builder, identifier string
 				defaultValue = fmt.Sprintf("\"%s\"", stringValue)
 			}
 
-			functionsHeader.WriteString(fmt.Sprintf("                if !%s {\n", argumentReference))
-			functionsHeader.WriteString(fmt.Sprintf("                   @%s = %v\n", param.name, defaultValue))
+			fmt.Fprintf(functionsHeader, "                if !%s {\n", argumentReference)
+			fmt.Fprintf(functionsHeader, "                   @%s = %v\n", param.name, defaultValue)
 			functionsHeader.WriteString("                }\n")
 		}
 
