@@ -167,3 +167,11 @@ const i2 = "numbered"
 // After the numbered text
 
 @numberedLater = i2
+
+repeat _ for 2 {
+	const Text5 = "quiet"
+}
+
+repeat _ for 3 {
+	const Text6 = "hushed"
+}

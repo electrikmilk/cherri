@@ -86,7 +86,7 @@ func mapIdentifiers() {
 			continue
 		}
 
-		if params["UUID"] != nil && params["CustomOutputName"] != nil {
+		if params["UUID"] != nil && params["CustomOutputName"] != nil && params["CustomOutputName"] != "" {
 			mapUUID(params["UUID"].(string), params["CustomOutputName"].(string))
 		}
 
