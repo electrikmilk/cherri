@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/electrikmilk/args-parser"
 	"howett.net/plist"
@@ -286,9 +287,9 @@ func capitalize(s string) string {
 	if s == "" {
 		return s
 	}
-	var char = s[0]
-	var after, _ = strings.CutPrefix(s, string(char))
-	return fmt.Sprintf("%c%s", unicode.ToUpper(rune(char)), after)
+	var first, size = utf8.DecodeRuneInString(s)
+
+	return string(unicode.ToUpper(first)) + s[size:]
 }
 
 // startsWith determines if the beginning characters of `substr` match `s`.
