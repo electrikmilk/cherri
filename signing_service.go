@@ -43,7 +43,7 @@ func customSigningServer() SigningService {
 		name: "Custom Signing Server URL",
 		url:  args.Value("signing-server"),
 		info: func() string {
-			return ansi(fmt.Sprintf("Sending to %s", args.Value("signing-server")), cyan)
+			return ansi("Sending to "+args.Value("signing-server"), cyan)
 		},
 	}
 }
@@ -120,7 +120,7 @@ func requestSignedShortcut() []byte {
 	var request, httpErr = http.NewRequest("POST", signService.url, body)
 	handle(httpErr)
 	request.Header.Set("Content-Type", contentType)
-	request.Header.Set("User-Agent", fmt.Sprintf("cherri/%s", version))
+	request.Header.Set("User-Agent", "cherri/"+version)
 
 	var client = &http.Client{
 		Timeout: time.Second * 30,

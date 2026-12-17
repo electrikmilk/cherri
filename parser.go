@@ -666,8 +666,8 @@ func checkInlineVars(value *string) {
 
 func nameContentTypeLists() {
 	for name, list := range contentTypeProperties {
-		list.name = fmt.Sprintf("%s property", name)
-		list.plural = fmt.Sprintf("%s properties", name)
+		list.name = name + " property"
+		list.plural = name + " properties"
 		contentTypeProperties[name] = list
 	}
 }
@@ -1351,7 +1351,7 @@ func collectTypeValues(typeName string, valueTypes map[string]string, slice *[]s
 		parserError("Expected type")
 	}
 
-	var list = valueList{name: fmt.Sprintf("%s type", typeName), mapList: &valueTypes}
+	var list = valueList{name: typeName + " type", mapList: &valueTypes}
 	for _, definedType := range list.parseList('\n') {
 		if slices.Contains(*slice, definedType) {
 			continue
@@ -1566,7 +1566,7 @@ func collectRepeat(identifier string) {
 		valueType: timesType,
 		value:     timesValue,
 	})
-	declareLoopVariable(repeatIndexIdentifier, Integer, fmt.Sprintf("Repeat Index%s", index))
+	declareLoopVariable(repeatIndexIdentifier, Integer, "Repeat Index"+index)
 
 	loopDepth++
 }
@@ -1617,9 +1617,9 @@ func collectRepeatEach(identifier string) {
 		valueType: iterableType,
 		value:     iterableValue,
 	})
-	declareLoopVariable(repeatItemIdentifier, String, fmt.Sprintf("Repeat Item%s", index))
+	declareLoopVariable(repeatItemIdentifier, String, "Repeat Item"+index)
 	if repeatIndexIdentifier != "" {
-		declareLoopVariable(repeatIndexIdentifier, Integer, fmt.Sprintf("Repeat Index%s", index))
+		declareLoopVariable(repeatIndexIdentifier, Integer, "Repeat Index"+index)
 	}
 
 	loopDepth++
@@ -2879,7 +2879,7 @@ func (v *valueList) parse(until rune) string {
 
 func (v *valueList) validate(value *string) {
 	if v.plural == "" {
-		v.plural = fmt.Sprintf("%ss", v.name)
+		v.plural = v.name + "s"
 	}
 
 	var match bool
@@ -2914,7 +2914,7 @@ func makeKeyList(title string, list map[string]string, value string) string {
 
 func makeValueList(title string, list []string, value string) string {
 	var formattedList strings.Builder
-	formattedList.WriteString(ansi(fmt.Sprintf("%s\n", title), yellow, italic, bold))
+	formattedList.WriteString(ansi(title+"\n", yellow, italic, bold))
 	for _, item := range list {
 		var matchedItem = item
 		var matched, result = matchString(&item, &value)
@@ -2993,7 +2993,7 @@ func excerptError(message string, errorFilename string, errorLine int, errorCol 
 		}
 	}
 
-	fmt.Println(ansi(fmt.Sprintf("%s^", caretPadding.String()), red))
+	fmt.Println(ansi(caretPadding.String()+"^", red))
 
 	if len(lines) > (lineIdx + 1) {
 		fmt.Print(ansi(fmt.Sprintf("%d | %s\n-----\n\n", errorLine+1, lines[lineIdx+1]), dim))

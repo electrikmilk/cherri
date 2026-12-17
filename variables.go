@@ -219,7 +219,7 @@ func makeVariableReferenceString(value varValue) string {
 		identifier.WriteString(fmt.Sprintf("['%s']", value.getAs))
 	}
 	if value.coerce != "" {
-		identifier.WriteString(fmt.Sprintf(".%s", value.coerce))
+		identifier.WriteString("." + value.coerce)
 	}
 
 	return identifier.String()
@@ -304,7 +304,7 @@ func duplicateOutputName() string {
 	}
 
 	if !args.Using("import") && !strings.Contains(currentOutputName, " ") {
-		currentOutputName = fmt.Sprintf("%s ", currentOutputName)
+		currentOutputName += " "
 	}
 
 	currentOutputName = fmt.Sprintf("%s%d", currentOutputName, duplicateDelta)

@@ -57,13 +57,13 @@ func (pkg *cherriPackage) install() (installed bool) {
 		return
 	}
 
-	var entryPath = fmt.Sprintf("%s/main.cherri", packagePath)
+	var entryPath = packagePath + "/main.cherri"
 	if _, statErr := os.Stat(entryPath); os.IsNotExist(statErr) {
 		pkg.failed(statErr)
 		return
 	}
 
-	var infoPlist = fmt.Sprintf("%s/info.plist", packagePath)
+	var infoPlist = packagePath + "/info.plist"
 	if _, infoStatErr := os.Stat(infoPlist); os.IsNotExist(infoStatErr) {
 		pkg.failed(infoStatErr)
 		return
@@ -113,7 +113,7 @@ func (pkg *cherriPackage) removeFromManifest() {
 
 func (pkg *cherriPackage) loadDependencies(reinstall bool) {
 	// The receiver is often only a name and user (as with --install), so read the dependencies from the installed package itself.
-	if installed, found := loadPackage(fmt.Sprintf("%s/info.plist", pkg.path())); found {
+	if installed, found := loadPackage(pkg.path() + "/info.plist"); found {
 		installPackages(installed.Packages, reinstall)
 	}
 }
@@ -139,7 +139,7 @@ func (pkg *cherriPackage) signature() string {
 
 // path returns the absolute path of the package.
 func (pkg *cherriPackage) path() string {
-	return fmt.Sprintf("./packages/%s", pkg.signature())
+	return "./packages/" + pkg.signature()
 }
 
 // listPackage shows the current package info.
@@ -361,7 +361,7 @@ func checkTrustedPackages(newPkg *cherriPackage) bool {
 		return true
 	}
 
-	var packagePrompt = fmt.Sprintf("Do you trust this package?\n\nThis will clone this remote git repository and automatically include it in this project:\n%s", newPkg.url())
+	var packagePrompt = "Do you trust this package?\n\nThis will clone this remote git repository and automatically include it in this project:\n" + newPkg.url()
 	fmt.Println(ansi(packagePrompt, yellow))
 	if !yesNo() {
 		return false
@@ -390,7 +390,7 @@ func installPackages(packages []cherriPackage, tidy bool) {
 
 	for _, pkg := range packages {
 		if pkg.Archived {
-			fmt.Println(ansi(fmt.Sprintf("[!] Archived package: %s", pkg.Name), yellow))
+			fmt.Println(ansi("[!] Archived package: "+pkg.Name, yellow))
 		}
 		if slices.Contains(visitedPackages, pkg.path()) {
 			continue
@@ -438,7 +438,7 @@ func addPackageIncludes(packages []cherriPackage, visited *[]string, packageIncl
 		}
 		*visited = append(*visited, pkg.signature())
 
-		if installedPkg, found := loadPackage(fmt.Sprintf("%s/info.plist", pkg.path())); found {
+		if installedPkg, found := loadPackage(pkg.path() + "/info.plist"); found {
 			addPackageIncludes(installedPkg.Packages, visited, packageIncludes)
 		}
 		*packageIncludes = append(*packageIncludes, fmt.Sprintf("#include './packages/%s/main.cherri'\n", pkg.signature()))

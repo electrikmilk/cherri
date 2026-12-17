@@ -173,7 +173,7 @@ func generateFunctions(functionsHeader *strings.Builder) {
 				tabLevel = 3
 			}
 
-			functionsHeader.WriteString(fmt.Sprintf("%s\n", tabbedLine(line)))
+			functionsHeader.WriteString(tabbedLine(line) + "\n")
 		}
 
 		if !outputActionRegex.MatchString(function.body) {
