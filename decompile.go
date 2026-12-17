@@ -1790,6 +1790,17 @@ func actionIdentifierEnd(identifier string) string {
 	return strings.Replace(identifier, "is.workflow.actions.", "", 1)
 }
 
+// trimDefaultArguments drops the arguments from the end that are the same as their defaults, but keeps the first
+// keep arguments.
+func trimDefaultArguments(arguments []string, defaults []string, keep int) []string {
+	for len(arguments) > keep && end(arguments) == end(defaults) {
+		arguments = arguments[:len(arguments)-1]
+		defaults = defaults[:len(defaults)-1]
+	}
+
+	return arguments
+}
+
 func decompActionArguments(actionCallCode *strings.Builder, matchedAction *actionDefinition, action *ShortcutAction) {
 	var arguments []string
 	var writtenCount int
