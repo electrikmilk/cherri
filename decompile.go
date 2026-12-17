@@ -1677,7 +1677,7 @@ var macDefinition bool
 var setMacDefinition bool
 
 func decompAction(action *ShortcutAction) {
-	if isAddedNothing(action) {
+	if isClearControlFlowOutput(action) {
 		return
 	}
 
@@ -1770,9 +1770,10 @@ func checkOutputType(action *ShortcutAction) (isConstant bool, isVariableValue b
 	return
 }
 
-// isAddedNothing reports whether the action is a Nothing action that the compiler adds before the else or end of a
-// block, which it adds again when the decompiled block is compiled.
-func isAddedNothing(action *ShortcutAction) bool {
+// isClearControlFlowOutput reports whether the action is a Nothing action that clears the output of control flow
+// before its else or end. The compiler adds these, so they are redundant to write, even though the compiler does not
+// add one where there is one already.
+func isClearControlFlowOutput(action *ShortcutAction) bool {
 	if actionIdentifierEnd(action.WFWorkflowActionIdentifier) != "nothing" || actionIndex+1 >= len(shortcut.WFWorkflowActions) {
 		return false
 	}
