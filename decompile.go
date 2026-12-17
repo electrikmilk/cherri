@@ -113,14 +113,19 @@ func mapControlFlowOutputs() {
 // group is matched by it, as groups end in a different order than they start when nested.
 var controlFlowOutputNames map[string]string
 
-// endsControlFlow reports whether the action ends a block that can have an output.
-func endsControlFlow(action ShortcutAction) bool {
+// isControlFlow reports whether the action is a part of a block that can have an output: an if, menu, repeat or for.
+func isControlFlow(action ShortcutAction) bool {
 	switch action.WFWorkflowActionIdentifier {
 	case "is.workflow.actions.conditional", "is.workflow.actions.choosefrommenu", "is.workflow.actions.repeat.count", "is.workflow.actions.repeat.each":
-		return action.WFWorkflowActionParameters["WFControlFlowMode"].(uint64) == endStatement
+		return true
 	}
 
 	return false
+}
+
+// endsControlFlow reports whether the action ends a block that can have an output.
+func endsControlFlow(action ShortcutAction) bool {
+	return isControlFlow(action) && action.WFWorkflowActionParameters["WFControlFlowMode"].(uint64) == endStatement
 }
 
 // appendedVariables holds the variables that are appended to.
@@ -845,22 +850,18 @@ func decompDictionaryGetValue(action *ShortcutAction) {
 }
 
 func checkControlFlowOutput(action *ShortcutAction) bool {
-	switch action.WFWorkflowActionIdentifier {
-	case "is.workflow.actions.conditional":
-		fallthrough
-	case "is.workflow.actions.choosefrommenu":
-		fallthrough
-	case "is.workflow.actions.repeat.count":
-		fallthrough
-	case "is.workflow.actions.repeat.each":
-		var params = action.WFWorkflowActionParameters
-		if params["WFControlFlowMode"].(uint64) == startStatement && params["GroupingIdentifier"] != nil {
-			if outputName := controlFlowOutputNames[params["GroupingIdentifier"].(string)]; outputName != "" {
-				newCodeLine(fmt.Sprintf("const %s = ", outputName))
-				return true
-			}
+	if !isControlFlow(*action) {
+		return false
+	}
+
+	var params = action.WFWorkflowActionParameters
+	if params["WFControlFlowMode"].(uint64) == startStatement && params["GroupingIdentifier"] != nil {
+		if outputName := controlFlowOutputNames[params["GroupingIdentifier"].(string)]; outputName != "" {
+			newCodeLine(fmt.Sprintf("const %s = ", outputName))
+			return true
 		}
 	}
+
 	return false
 }
 
@@ -1764,9 +1765,7 @@ func skipDecompAction(action *ShortcutAction) bool {
 	var identifier = actionIdentifierEnd(action.WFWorkflowActionIdentifier)
 	if identifier == "nothing" && actionIndex+1 < len(shortcut.WFWorkflowActions) {
 		var nextAction = peekActions(1)
-		var controlflowActionIdentifiers = []string{"conditional", "repeat.each", "repeat.count", "choosefrommenu"}
-		var nextActionIdentifier = actionIdentifierEnd(nextAction.WFWorkflowActionIdentifier)
-		if slices.Contains(controlflowActionIdentifiers, nextActionIdentifier) {
+		if isControlFlow(nextAction) {
 			var controlFlowMode = nextAction.WFWorkflowActionParameters["WFControlFlowMode"]
 			if controlFlowMode == endStatement || controlFlowMode == statementPart {
 				return true
