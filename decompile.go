@@ -135,16 +135,9 @@ var appendedVariables map[string]bool
 // Map out variables in the Shortcut and their UUIDs for later checks.
 func mapVariables() {
 	appendedVariables = make(map[string]bool)
-	var previousUUID string
-	for _, action := range shortcut.WFWorkflowActions {
+	for index, action := range shortcut.WFWorkflowActions {
 		currentAction.identifier = action.WFWorkflowActionIdentifier
 		var params = action.WFWorkflowActionParameters
-		var lastUUID = previousUUID
-		previousUUID, _ = params[UUID].(string)
-		if endsControlFlow(action) {
-			// The output of a block can only be read once it is named.
-			previousUUID = ""
-		}
 		if action.WFWorkflowActionIdentifier == SetVariableIdentifier || action.WFWorkflowActionIdentifier == AppendVariableIdentifier {
 			var varName = params["WFVariableName"].(string)
 			sanitizeIdentifier(&varName)
@@ -155,19 +148,33 @@ func mapVariables() {
 				appendedVariables[varName] = true
 			}
 
-			if action.WFWorkflowActionParameters["WFInput"] != nil {
+			if params["WFInput"] != nil {
 				var wfInput WFInput
-				mapToStruct(action.WFWorkflowActionParameters["WFInput"], &wfInput)
+				mapToStruct(params["WFInput"], &wfInput)
+				var outputUUID = wfInput.Value.OutputUUID
 				// Only the previous action's output is inlined; an earlier one becomes a constant.
-				if wfInput.Value.OutputUUID == lastUUID {
-					varUUIDs = append(varUUIDs, wfInput.Value.OutputUUID)
-				} else if wfInput.Value.OutputUUID != "" {
-					constUUIDs = append(constUUIDs, wfInput.Value.OutputUUID)
+				switch {
+				case outputUUID == "":
+				case outputUUID == previousOutputUUID(index):
+					varUUIDs = append(varUUIDs, outputUUID)
+				default:
+					constUUIDs = append(constUUIDs, outputUUID)
 					mapValueReference(wfInput.Value)
 				}
 			}
 		}
 	}
+}
+
+// previousOutputUUID returns the UUID of the output of the action before the one at index. The output of a block can
+// only be read once it is named, so it has none.
+func previousOutputUUID(index int) string {
+	if index == 0 || endsControlFlow(shortcut.WFWorkflowActions[index-1]) {
+		return ""
+	}
+	var previousUUID, _ = shortcut.WFWorkflowActions[index-1].WFWorkflowActionParameters[UUID].(string)
+
+	return previousUUID
 }
 
 func peekActions(peek int) ShortcutAction {
