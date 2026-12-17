@@ -57,7 +57,45 @@ func (transport retryingTransport) RoundTrip(request *http.Request) (*http.Respo
 	}
 }
 
+// processUsed is set once a test has used the global state of the compiler in this process.
+var processUsed bool
+
+// runIsolated runs the test again in a new process and reports true if an earlier test already used this one. The
+// compiler keeps its state in globals that cannot be reset between runs, such as the apps and enumerations the
+// standard actions declare, so tests that use it must not share a process.
+func runIsolated(t *testing.T) bool {
+	t.Helper()
+
+	if !processUsed {
+		processUsed = true
+		return false
+	}
+
+	var output, runErr = exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$").CombinedOutput()
+	if runErr != nil {
+		t.Fatalf("%s failed in its own process:\n%s", t.Name(), roundTripTail(output))
+	}
+
+	return true
+}
+
 func TestCherri(t *testing.T) {
+	if runIsolated(t) {
+		return
+	}
+	compileTests(t)
+}
+
+func TestCherriNoSign(t *testing.T) {
+	if runIsolated(t) {
+		return
+	}
+	args.Args["skip-sign"] = ""
+	compileTests(t)
+}
+
+// compileTests compiles every test file, and signs it unless skip-sign is set.
+func compileTests(t *testing.T) {
 	var defaultTransport = http.DefaultTransport
 	http.DefaultTransport = retryingTransport{next: defaultTransport}
 	defer func() { http.DefaultTransport = defaultTransport }()
@@ -104,11 +142,6 @@ func TestCherri(t *testing.T) {
 			fmt.Print("\n")
 		}
 	}
-}
-
-func TestCherriNoSign(t *testing.T) {
-	args.Args["skip-sign"] = ""
-	TestCherri(t)
 }
 
 func TestPackages(t *testing.T) {
@@ -162,6 +195,9 @@ func TestPackages(t *testing.T) {
 }
 
 func TestDecomp(t *testing.T) {
+	if runIsolated(t) {
+		return
+	}
 	defer resetParser()
 
 	fmt.Println("Decompiling...")
@@ -295,6 +331,9 @@ func roundTripTail(output []byte) string {
 }
 
 func TestActionIdentifiers(t *testing.T) {
+	if runIsolated(t) {
+		return
+	}
 	args.Args["no-ansi"] = ""
 	args.Args["skip-sign"] = ""
 	loadStandardActions()

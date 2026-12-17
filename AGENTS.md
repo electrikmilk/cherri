@@ -97,7 +97,7 @@ Every `tests/*.cherri` (except `decomp-expected.cherri` and `decomp-me.cherri`) 
 
 **Verification:** On macOS, `go test -run '^TestCherri$'` is the required final check. `TestCherriNoSign` only shows compilation does not panic; signing is the only automated check that Shortcuts accepts the plist. After that, the user opens the `.shortcut` in QuickLook and imports it into Shortcuts.
 
-**Run tests individually with `-run`, anchored.** Global state (e.g. the `actions` map) accumulates across test functions in one process. `-run TestCherri` also matches `TestCherriNoSign` and fails with errors like `Duplicate enumeration 'backgroundSound'`.
+**The compiler keeps its state in globals (e.g. the `actions` map), so tests cannot share a process.** A test that uses it calls `runIsolated`, which runs the test again in a new process if an earlier test already used the current one. That makes `go test ./...` and an unanchored `-run TestCherri` work. Anchor `-run` (`^TestCherri$`) to run one test, as an unanchored name also runs `TestCherriNoSign`.
 
 **`TestDecomp`** expects byte-for-byte equality. Regenerate `tests/decomp-expected.cherri` when decompiler output changes intentionally.
 
