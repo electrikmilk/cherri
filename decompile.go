@@ -793,7 +793,7 @@ func decompExpression(action *ShortcutAction) {
 func decompVariable(action *ShortcutAction) {
 	var variableName = action.WFWorkflowActionParameters["WFVariableName"].(string)
 	sanitizeIdentifier(&variableName)
-	newCodeLine(fmt.Sprintf("@%s", variableName))
+	newCodeLine("@" + variableName)
 
 	var operator = "="
 	if action.WFWorkflowActionIdentifier == AppendVariableIdentifier {
@@ -860,7 +860,7 @@ func beginStatement(t tokenType, action *ShortcutAction) {
 		newCodeLine("\n")
 	}
 
-	var statementKeyword = fmt.Sprintf("%s ", strings.TrimSpace(string(t)))
+	var statementKeyword = strings.TrimSpace(string(t)) + " "
 	if checkControlFlowOutput(action) {
 		code.WriteString(statementKeyword)
 	} else {
@@ -1186,7 +1186,7 @@ func decompCondition(condition map[string]interface{}, action *ShortcutAction) {
 		return
 	}
 
-	code.WriteString(fmt.Sprintf(" %s", conditionalOperator))
+	code.WriteString(" " + string(conditionalOperator))
 	for _, value := range decompConditionValues(condition) {
 		code.WriteString(" " + value)
 	}
@@ -1710,7 +1710,7 @@ func makeActionCallCode(action *ShortcutAction) string {
 		setMacDefinition = true
 	}
 
-	actionCallCode.WriteString(fmt.Sprintf("%s(", matchedIdentifier))
+	actionCallCode.WriteString(matchedIdentifier + "(")
 
 	if matchedAction.decomp != nil {
 		decompActionCustom(&actionCallCode, &matchedAction, action)

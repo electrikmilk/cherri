@@ -261,7 +261,7 @@ func makeActionParams(arguments []actionArgument, params map[string]any) {
 
 // addStdAction is an alias of addAction that simply prepends the shortcuts bundle identifier to ident.
 func addStdAction(ident string, params map[string]any) {
-	addAction(fmt.Sprintf("is.workflow.actions.%s", ident), params)
+	addAction("is.workflow.actions."+ident, params)
 }
 
 // addAction adds an action to the shortcut.
@@ -609,7 +609,7 @@ func generateActionVersion() (versionStr string) {
 	case currentAction.definition.maxVersion != 0:
 		note = fmt.Sprintf("Deprecated as of version %s.", formatVersionNumber(currentAction.definition.maxVersion))
 		if args.Using("no-ansi") {
-			note = fmt.Sprintf("{: .warning }\n%s", note)
+			note = "{: .warning }\n" + note
 		}
 	case currentAction.definition.minVersion != 0:
 		note = fmt.Sprintf("Requires version %s or later.", formatVersionNumber(currentAction.definition.minVersion))
@@ -617,7 +617,7 @@ func generateActionVersion() (versionStr string) {
 		return
 	}
 
-	return ansi(fmt.Sprintf("\n\n%s", note), yellow)
+	return ansi("\n\n"+note, yellow)
 }
 
 func formatVersionNumber(version float64) string {
@@ -655,13 +655,13 @@ func generateActionCode(focus parameterDefinition, showEnums bool) string {
 		actionCode.WriteString(generateActionDebugDefinition())
 	}
 
-	actionCode.WriteString(fmt.Sprintf("%s(", ansi(currentAction.identifier, blue, bold)))
+	actionCode.WriteString(ansi(currentAction.identifier, blue, bold) + "(")
 
 	actionCode.WriteString(strings.Join(generateActionArguments(focus), ", "))
 	actionCode.WriteRune(')')
 
 	if currentAction.definition.outputType != "" {
-		actionCode.WriteString(fmt.Sprintf(": %s", ansi(string(currentAction.definition.outputType), magenta)))
+		actionCode.WriteString(": " + ansi(string(currentAction.definition.outputType), magenta))
 	}
 
 	if args.Using("debug") && (currentAction.definition.appendParamsFunc != nil || currentAction.definition.appendParams != nil) {
@@ -700,7 +700,7 @@ func generateActionAdditionalParams() string {
 
 	var jsonBytes, jsonErr = json.MarshalIndent(additionalParams, strings.Repeat("\t", tabLevel), "\t")
 	handle(jsonErr)
-	return ansi(fmt.Sprintf(" %s", string(jsonBytes)), green)
+	return ansi(" "+string(jsonBytes), green)
 }
 
 func generateActionDoc() string {
@@ -710,27 +710,27 @@ func generateActionDoc() string {
 		if args.Using("no-ansi") {
 			docTitle = fmt.Sprintf("`%s()`", currentAction.identifier)
 		} else {
-			docTitle = fmt.Sprintf("%s()", currentAction.identifier)
+			docTitle = currentAction.identifier + "()"
 		}
 	}
 	if args.Using("no-ansi") {
 		actionDoc.WriteString("### ")
 	}
-	actionDoc.WriteString(fmt.Sprintf("%s\n", ansi(docTitle, bold, underline)))
+	actionDoc.WriteString(ansi(docTitle, bold, underline) + "\n")
 	actionDoc.WriteRune('\n')
 
 	if currentAction.definition.doc.warning != "" {
 		if args.Using("no-ansi") {
 			actionDoc.WriteString(fmt.Sprintf("{: .warning }\n%s\n\n", currentAction.definition.doc.warning))
 		} else {
-			actionDoc.WriteString(ansi(fmt.Sprintf("Warning: %s", currentAction.definition.doc.warning), yellow, bold, underline))
+			actionDoc.WriteString(ansi("Warning: "+currentAction.definition.doc.warning, yellow, bold, underline))
 			actionDoc.WriteRune('\n')
 			actionDoc.WriteRune('\n')
 		}
 	}
 
 	if currentAction.definition.doc.description != "" {
-		actionDoc.WriteString(fmt.Sprintf("%s\n\n", ansi(currentAction.definition.doc.description, italic)))
+		actionDoc.WriteString(ansi(currentAction.definition.doc.description, italic) + "\n\n")
 	}
 
 	return actionDoc.String()
@@ -775,11 +775,11 @@ func generateActionParamDefinition(param parameterDefinition) string {
 	} else {
 		argType = fmt.Sprintf("%s", param.enum)
 		if args.Using("debug") && param.qty {
-			argType = fmt.Sprintf("#%s", argType)
+			argType = "#" + argType
 		}
 	}
 	if param.ref {
-		argType = fmt.Sprintf("&%s", argType)
+		argType = "&" + argType
 	}
 	if param.literal {
 		argType += "!"
@@ -847,7 +847,7 @@ func generateActionDebugDefinition() string {
 		definitionType = "#builtin"
 	}
 
-	definition.WriteString(ansi(fmt.Sprintf("%s action ", definitionType), orange))
+	definition.WriteString(ansi(definitionType+" action ", orange))
 
 	if currentAction.definition.defaultAction {
 		definition.WriteString(ansi("default ", yellow))
@@ -997,7 +997,7 @@ func collectIntentReference(definition *actionDefinition) {
 	}
 
 	var declaredIntents = appIntents[appName]
-	var intents = valueList{name: fmt.Sprintf("%s intent", appName), list: &declaredIntents}
+	var intents = valueList{name: appName + " intent", list: &declaredIntents}
 	var intentIdentifier = intents.parse(' ')
 
 	var name = appName

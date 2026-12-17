@@ -783,7 +783,7 @@ var actions = map[string]*actionDefinition{
 			}
 
 			checkEnum(&parameterDefinition{
-				name: fmt.Sprintf("%s unit", unitType),
+				name: unitType + " unit",
 				enum: unitType,
 			}, &args[2])
 		},
@@ -1144,7 +1144,7 @@ func includeStandardActions() {
 // defines, its app's actions are imported from the ToolKit database instead.
 func checkMissingStandardInclude(identifier *string, parsing bool) (requiredInclude string) {
 	for _, actionInclude := range actionIncludes {
-		if slices.Contains(included, fmt.Sprintf("actions/%s", actionInclude)) {
+		if slices.Contains(included, "actions/"+actionInclude) {
 			continue
 		}
 		var definedBefore = maps.Clone(actions)
@@ -1279,7 +1279,7 @@ func decompContactValue(action *ShortcutAction, key string, contentKit contentKi
 	mapToStruct(value["WFContactFieldValues"].([]interface{}), &contactFieldValues)
 
 	for _, contactFieldValue := range contactFieldValues {
-		var serializedKey = fmt.Sprintf("link.contentkit.%s", contentKit)
+		var serializedKey = "link.contentkit." + string(contentKit)
 		var email = contactFieldValue.SerializedEntry[serializedKey]
 		arguments = append(arguments, fmt.Sprintf("\"%s\"", email.(string)))
 	}
@@ -1392,7 +1392,7 @@ func replaceAppID(id string) string {
 
 	var matches = appIdentifierRegex.FindAllString(id, -1)
 	if len(matches) == 0 {
-		parserError(fmt.Sprintf("Invalid app bundle identifier: %s", id))
+		parserError("Invalid app bundle identifier: " + id)
 	}
 	return id
 }
