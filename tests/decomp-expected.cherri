@@ -182,8 +182,8 @@ repeat _ for 2 {
 repeat _ for 3 {
 	const Text6 = "hushed"
 }
-filterFiles(nil)
-filterFiles(nil, 7)
+const FilterFiles = filterFiles(nil)
+filterFiles(FilterFiles, 7)
 getWindows("Name", "asc")
 const clash1 = "shared name"
 // After the text named like a variable
@@ -220,3 +220,5 @@ const DétailsDesImages = "accents"
 const 画像 = "letters only"
 const TừĐiển = "vietnamese"
 askCloudLLM("Name a color", false)
+const GetBatteryLevel = getBatteryLevel()
+count(GetBatteryLevel, "Items")

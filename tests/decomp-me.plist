@@ -3425,6 +3425,24 @@
 					<string>Name a color</string>
 				</dict>
 			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.getbatterylevel</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>UUID</key>
+					<string>FA1B2C3D-0000-4000-8000-0000000000E1</string>
+				</dict>
+			</dict>
+			<dict>
+				<key>WFWorkflowActionIdentifier</key>
+				<string>is.workflow.actions.count</string>
+				<key>WFWorkflowActionParameters</key>
+				<dict>
+					<key>WFCountType</key>
+					<string>Items</string>
+				</dict>
+			</dict>
 		</array>
 		<key>WFWorkflowImportQuestions</key>
 		<array>

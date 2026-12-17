@@ -671,6 +671,41 @@ func writeConstant(name string) {
 	code.WriteString(currentVariableValue)
 	code.WriteRune('\n')
 	currentVariableValue = ""
+	lastOutput = decompiledOutput{actionIndex: actionIndex, name: name}
+}
+
+// decompiledOutput is the last output the decompiled code wrote, which the action after it can take as its input.
+type decompiledOutput struct {
+	actionIndex int
+	// name is the constant the output was written as. It is empty if it was written as a bare call.
+	name     string
+	callName string
+	// callLength is the length of a bare call and its line break, counted from the end of the code.
+	callLength int
+}
+
+var lastOutput decompiledOutput
+
+// lastCallName is the name of the last action call the decompiled code wrote.
+var lastCallName string
+
+// previousOutputReference returns the name of the output of the action before the current one, which an action with no
+// input of its own takes. A call that nothing read is written as a constant so that it has a name.
+func previousOutputReference() (name string, found bool) {
+	var hasOutput = lastOutput.name != "" || lastOutput.callLength > 0
+	if !hasOutput || actionIndex == 0 || lastOutput.actionIndex != actionIndex-1 {
+		return "", false
+	}
+
+	if lastOutput.name == "" {
+		lastOutput.name = takeOutputName(capitalize(lastOutput.callName))
+		var written = code.String()
+		var position = len(written) - lastOutput.callLength
+		code.Reset()
+		code.WriteString(written[:position] + "const " + lastOutput.name + " = " + written[position:])
+	}
+
+	return lastOutput.name, true
 }
 
 // nextTakesPreviousOutput reports whether the next action is a variable statement with no input of its own.
@@ -1726,6 +1761,7 @@ func writeActionOutput(action *ShortcutAction) {
 	} else if !isVariableValue {
 		code.WriteString(tabbedLine(currentVariableValue))
 		code.WriteRune('\n')
+		lastOutput = decompiledOutput{actionIndex: actionIndex, callName: lastCallName, callLength: len(currentVariableValue) + 1}
 		currentVariableValue = ""
 	}
 }
@@ -1755,6 +1791,7 @@ func makeActionCallCode(action *ShortcutAction) string {
 
 		matchedIdentifier, matchedAction = matchAction(action)
 		if matchedIdentifier == "" {
+			lastCallName = "rawAction"
 			actionCallCode.WriteString(makeRawAction(action))
 			return actionCallCode.String()
 		}
@@ -1768,6 +1805,7 @@ func makeActionCallCode(action *ShortcutAction) string {
 	}
 
 	defineActionVersion(matchedIdentifier, matchedAction)
+	lastCallName = matchedIdentifier
 
 	actionCallCode.WriteString(matchedIdentifier + "(")
 
@@ -1776,7 +1814,7 @@ func makeActionCallCode(action *ShortcutAction) string {
 	} else {
 		var matchedParamsSize = len(matchedAction.parameters)
 		if matchedParamsSize > 0 {
-			decompActionArguments(&actionCallCode, &matchedAction, action)
+			decompActionArguments(&actionCallCode, matchedIdentifier, &matchedAction, action)
 		}
 	}
 
@@ -1834,7 +1872,7 @@ func trimDefaultArguments(arguments []string, defaults []string, keep int) []str
 	return arguments
 }
 
-func decompActionArguments(actionCallCode *strings.Builder, matchedAction *actionDefinition, action *ShortcutAction) {
+func decompActionArguments(actionCallCode *strings.Builder, name string, matchedAction *actionDefinition, action *ShortcutAction) {
 	var arguments []string
 	var writtenCount int
 	for _, param := range matchedAction.parameters {
@@ -1845,7 +1883,11 @@ func decompActionArguments(actionCallCode *strings.Builder, matchedAction *actio
 		if argValue == "" {
 			argValue = makeDefaultValue(param)
 			if argValue == "nil" && !param.optional {
-				decompWarning(fmt.Sprintf("%s has no %s. It takes the output of the action before it, which cannot be written.", actionIdentifierEnd(action.WFWorkflowActionIdentifier), param.name))
+				if reference, found := previousOutputReference(); found {
+					argValue = reference
+				} else {
+					decompWarning(fmt.Sprintf("%s() has no %s. It takes the output of the action before it, which cannot be written.", name, param.name))
+				}
 			}
 		}
 		arguments = append(arguments, argValue)
