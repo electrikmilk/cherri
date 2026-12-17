@@ -242,11 +242,8 @@ func outputNameTaken(name string) bool {
 		if _, isVariable := variables[name]; isVariable {
 			return true
 		}
-		for _, outputName := range uuids {
-			if outputName == name {
-				return true
-			}
-		}
+
+		return outputNames[name]
 	}
 
 	return false

@@ -36,6 +36,7 @@ func decompile(b []byte) {
 
 	variables = make(map[string]varValue)
 	uuids = make(map[string]string)
+	outputNames = make(map[string]bool)
 	lastDuplicateOutputNames = make(map[string]string)
 	questions = make(map[string]*question)
 	controlFlowOutputNames = make(map[string]string)
@@ -312,8 +313,19 @@ func mapUUID(uuid string, varName string) {
 	if _, found := uuids[uuid]; !found {
 		outputName = varName
 		sanitizeOutputName(&outputName)
-		uuids[uuid] = checkDuplicateOutputName(outputName)
+		uuids[uuid] = takeOutputName(outputName)
 	}
+}
+
+// outputNames are the names the outputs of the Shortcut are written with.
+var outputNames map[string]bool
+
+// takeOutputName returns a name for an output that is not taken yet, based on name, and takes it.
+func takeOutputName(name string) string {
+	var outputName = checkDuplicateOutputName(name)
+	outputNames[outputName] = true
+
+	return outputName
 }
 
 // sanitizeOutputName sanitizes the name of an output. A constant is read by its bare name, which Cherri reads as a
@@ -640,9 +652,7 @@ func checkConstantLiteral(action *ShortcutAction) {
 		}
 
 		// A value is not a statement on its own, so one that nothing reads is still declared.
-		var unreadKey = fmt.Sprintf("unread%d", actionIndex)
-		mapUUID(unreadKey, literalOutputNames[action.WFWorkflowActionIdentifier])
-		outputName = uuids[unreadKey]
+		outputName = takeOutputName(literalOutputNames[action.WFWorkflowActionIdentifier])
 	}
 
 	writeConstant(outputName)
@@ -1072,13 +1082,7 @@ func identifierTaken(identifier string) bool {
 		return true
 	}
 
-	for _, outputName := range uuids {
-		if outputName == identifier {
-			return true
-		}
-	}
-
-	return false
+	return outputNames[identifier]
 }
 
 // variableReference returns how a reference to the variable called name is written.
