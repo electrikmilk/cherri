@@ -94,10 +94,17 @@ if appendLast.text != "called" {
     mustOutput("❌ FAIL: append action call to array - got {appendLast}, expected 'called'", "❌ FAIL: append action call to array - got {appendLast}, expected 'called'")
 }
 
+@originalList = list("b", "c")
+const longerList = addListItem(@originalList, "d")
+const originalLast = getLastItem(@originalList)
+if originalLast.text != "c" {
+    mustOutput("❌ FAIL: addListItem changed the original list - got {originalLast}, expected 'c'", "❌ FAIL: addListItem changed the original list - got {originalLast}, expected 'c'")
+}
+
 @listItems = list("b", "c")
-addListItem(@listItems, "d")
-prependListItem(@listItems, "a")
-insertListItem(@listItems, "x", 2)
+@listItems = addListItem(@listItems, "d")
+@listItems = prependListItem(@listItems, "a")
+@listItems = insertListItem(@listItems, "x", 2)
 const listFirst = getFirstItem(@listItems)
 if listFirst.text != "a" {
     mustOutput("❌ FAIL: prependListItem - got {listFirst}, expected 'a'", "❌ FAIL: prependListItem - got {listFirst}, expected 'a'")

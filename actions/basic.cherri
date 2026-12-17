@@ -189,16 +189,17 @@ action 'getitemfromlist' getListItem(variable list: 'WFInput', number index: 'WF
 	"WFItemSpecifier": "Item At Index"
 }
 
-// [Doc]: [Lists] Add List Item: Add `item` to the end of `list`.
-action v27 'additemtolist' addListItem(variable list: 'WFListVariable', text item: 'WFListItem')
+// [Doc]: [Lists] Add List Item: Returns a new list with `item` added to the end of `list`. The original `list` does not change.
+action v27 'additemtolist' addListItem(variable list: 'WFListVariable', text item: 'WFListItem'): array
 
-// [Doc]: [Lists] Prepend List Item: Add `item` to the beginning of `list`.
-action v27 'additemtolist' prependListItem(variable list: 'WFListVariable', text item: 'WFListItem') {
+// [Doc]: [Lists] Prepend List Item: Returns a new list with `item` added to the beginning of `list`. The original `list` does not change.
+action v27 'additemtolist' prependListItem(variable list: 'WFListVariable', text item: 'WFListItem'): array {
 	"WFInsertPosition": "Beginning"
 }
 
-// [Doc]: [Lists] Insert List Item: Add `item` to `list` at `index`. Keep in mind Shortcuts starts counting indexes at 1.
-action v27 'additemtolist' insertListItem(variable list: 'WFListVariable', text item: 'WFListItem', number index: 'WFItemIndex') {
+// [Doc]: [Lists] Insert List Item: Returns a new list with `item` added to `list` at `index`. The original `list` does not change.
+// [Warning]: Keep in mind Shortcuts starts counting indexes at 1.
+action v27 'additemtolist' insertListItem(variable list: 'WFListVariable', text item: 'WFListItem', number index: 'WFItemIndex'): array {
 	"WFInsertPosition": "Index"
 }
 
