@@ -1666,7 +1666,7 @@ var macDefinition bool
 var setMacDefinition bool
 
 func decompAction(action *ShortcutAction) {
-	if skipDecompAction(action) {
+	if isAddedNothing(action) {
 		return
 	}
 
@@ -1759,20 +1759,20 @@ func checkOutputType(action *ShortcutAction) (isConstant bool, isVariableValue b
 	return
 }
 
-// skipDecompAction skips actions we don't support or when necessary.
-func skipDecompAction(action *ShortcutAction) bool {
-	var identifier = actionIdentifierEnd(action.WFWorkflowActionIdentifier)
-	if identifier == "nothing" && actionIndex+1 < len(shortcut.WFWorkflowActions) {
-		var nextAction = peekActions(1)
-		if isControlFlow(nextAction) {
-			var controlFlowMode = nextAction.WFWorkflowActionParameters["WFControlFlowMode"]
-			if controlFlowMode == endStatement || controlFlowMode == statementPart {
-				return true
-			}
-		}
+// isAddedNothing reports whether the action is a Nothing action that the compiler adds before the else or end of a
+// block, which it adds again when the decompiled block is compiled.
+func isAddedNothing(action *ShortcutAction) bool {
+	if actionIdentifierEnd(action.WFWorkflowActionIdentifier) != "nothing" || actionIndex+1 >= len(shortcut.WFWorkflowActions) {
+		return false
 	}
 
-	return false
+	var nextAction = peekActions(1)
+	if !isControlFlow(nextAction) {
+		return false
+	}
+	var controlFlowMode = nextAction.WFWorkflowActionParameters["WFControlFlowMode"]
+
+	return controlFlowMode == endStatement || controlFlowMode == statementPart
 }
 
 func actionIdentifierEnd(identifier string) string {
