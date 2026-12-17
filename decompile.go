@@ -1347,8 +1347,9 @@ func decompDictionaryItem(item WFDictionaryFieldValueItem) any {
 		itemValue = decompArray(arrayItems)
 	case itemTypeDict:
 		var dictionaryItems []WFDictionaryFieldValueItem
-		var value = itemValueMap["Value"].(map[string]interface{})
-		var fieldValueItems = value["Value"].(map[string]interface{})["WFDictionaryFieldValueItems"]
+		var value, _ = itemValueMap["Value"].(map[string]interface{})
+		var fieldValues, _ = value["Value"].(map[string]interface{})
+		var fieldValueItems = fieldValues["WFDictionaryFieldValueItems"]
 		if fieldValueItems != nil {
 			mapToStruct(fieldValueItems, &dictionaryItems)
 		}

@@ -197,3 +197,6 @@ const RawResult = rawAction("com.example.UnknownAction", {
 // After the raw action
 
 @rawVar = RawResult
+const Dictionary3 = {
+	"emptyNested": {}
+}
