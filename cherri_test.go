@@ -191,9 +191,6 @@ var roundTripGaps = map[string]string{
 // blocks and the decompiler does not write each one back.
 const roundTripNothingIdentifier = "is.workflow.actions.nothing"
 
-const roundTripCalculateExpressionIdentifier = "is.workflow.actions.calculateexpression"
-const roundTripCalculateIdentifier = "is.workflow.actions.math"
-
 // TestRoundTrip decompiles each shortcut TestCherriNoSign compiled from the tests, compiles the code again and
 // expects the same actions in the same order. It does not compare parameters, as Cherri can write the same
 // Shortcut in more than one form.
@@ -277,8 +274,8 @@ func roundTripActionIdentifiers(t *testing.T, path string) (identifiers []string
 	for _, action := range shortcutFile.WFWorkflowActions {
 		switch action.WFWorkflowActionIdentifier {
 		case roundTripNothingIdentifier:
-		case roundTripCalculateExpressionIdentifier:
-			identifiers = append(identifiers, roundTripCalculateIdentifier)
+		case "is.workflow.actions.calculateexpression":
+			identifiers = append(identifiers, "is.workflow.actions.math")
 		default:
 			identifiers = append(identifiers, action.WFWorkflowActionIdentifier)
 		}
