@@ -937,10 +937,7 @@ func collectArguments() (arguments []actionArgument) {
 	var paramsSize = len(params)
 	var argIndex = 0
 	var param parameterDefinition
-	for {
-		if char == ')' || char == -1 {
-			break
-		}
+	for char != ')' && char != -1 {
 		if argIndex < paramsSize {
 			param = params[argIndex]
 		}
@@ -1968,10 +1965,10 @@ func collectConditionalAfterValue(valueType *tokenType, value *any, until rune, 
 
 	// A nil variable has no type of its own, so the other branch decides, as it is what the If outputs when it is empty.
 	var outputType = Variable
-	switch {
-	case trueOutput == falseOutput:
+	switch trueOutput {
+	case falseOutput:
 		outputType = trueOutput
-	case trueOutput == Nil:
+	case Nil:
 		outputType = falseOutput
 	}
 	variables[group.identifier] = varValue{

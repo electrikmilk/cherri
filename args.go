@@ -149,9 +149,7 @@ func init() {
 		ExpectsValue: true,
 	})
 
-	for _, actionCat := range actionIncludes {
-		actionCategories = append(actionCategories, actionCat)
-	}
+	actionCategories = append(actionCategories, actionIncludes...)
 	args.Register(args.Argument{
 		Name:         "docs",
 		Description:  "Generate action documentation, optionally by category.",

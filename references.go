@@ -72,7 +72,6 @@ func extractParameterReferences(index int, identifier string, params map[string]
 
 		extractedReferences = append(extractedReferences, ref)
 	}
-	return
 }
 
 func skipDuplicateReference(ref extractedReference) bool {

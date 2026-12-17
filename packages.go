@@ -48,7 +48,7 @@ func (pkg *cherriPackage) trusted() bool {
 }
 
 func (pkg *cherriPackage) install() (installed bool) {
-	fmt.Println(fmt.Sprintf("Installing %s from %s...", pkg.signature(), pkg.url()))
+	fmt.Printf("Installing %s from %s...\n", pkg.signature(), pkg.url())
 
 	var packagePath = pkg.path()
 	var cloneErr = cloneRepository(pkg.url(), packagePath)
