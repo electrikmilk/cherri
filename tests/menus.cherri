@@ -44,6 +44,10 @@ menu "Composite and global options" {
         alert("Two", "You chose:")
     item "{Device['OS']}":
         alert("Device property", "You chose:")
+    item @menuValue:
+        alert("Bare variable", "You chose:")
+    item 'Raw':
+        alert("Raw string", "You chose:")
     item "{Clipboard}":
         alert("Clipboard", "You chose:")
 }

@@ -2127,11 +2127,11 @@ func collectMenuItem() {
 
 	var itemType tokenType
 	var itemValue any
-	var tokensBefore = len(tokens)
 	collectValue(&itemType, &itemValue, ':')
-	collectConditionalAfterValue(&itemType, &itemValue, ':', "")
-	checkNothingInserted(tokensBefore, "a menu item title")
-	advanceUntil(':')
+	skipInlineWhitespace()
+	if !slices.Contains([]tokenType{String, RawString, Variable, Nil}, itemType) || char != ':' {
+		parserError("A menu item title can only be a string or a variable. Assign other values to a constant first.")
+	}
 	advance()
 
 	if len(menus[group.uuid]) > 0 && group.identifier == "" {
@@ -2240,14 +2240,6 @@ func moveAboveIf(group controlFlowGroup, tokensBefore int) {
 
 	group.ifIndex += len(inserted)
 	controlFlowGroups[groupingIdx] = group
-}
-
-// checkNothingInserted errors when actions were inserted for a value that sits between two branches, where they would
-// run as part of the first one.
-func checkNothingInserted(tokensBefore int, place string) {
-	if len(tokens) != tokensBefore {
-		parserError(fmt.Sprintf("Values that need their own action cannot be used in %s. Assign the value to a constant first.", place))
-	}
 }
 
 // closeGroup ends the innermost group and registers its output.
