@@ -31,6 +31,8 @@ type controlFlowGroup struct {
 	uuid       string
 	hasElse    bool // Shortcuts has nothing after the plain Otherwise of an if.
 	assignTo   string
+	// ifIndex is where the If that opened a conditional is in tokens.
+	ifIndex int
 	// loopVariables are the variables a repeat or for declares, which can only be used inside the loop.
 	loopVariables []string
 }
@@ -1659,12 +1661,9 @@ func collectConditionals(identifier string) {
 
 	var group = groupStatement(Conditional, &identifier)
 
-	tokens = append(tokens, token{
-		typeof:    Conditional,
-		ident:     group.uuid,
-		valueType: If,
-		value:     collectConditionList(),
-	})
+	appendConditionalToken(group, If, collectConditionList())
+	group.ifIndex = len(tokens) - 1
+	controlFlowGroups[groupingIdx] = group
 }
 
 // collectConditionList collects the conditions up to the opening brace and moves past it.
@@ -2173,7 +2172,7 @@ func collectEndStatement() {
 			advance()
 			var tokensBefore = len(tokens)
 			var elseIfConditions = collectConditionList()
-			checkNothingInserted(tokensBefore, "an 'else if' condition")
+			moveAboveIf(group, tokensBefore)
 			// Otherwise If belongs to the group of the if that opened the chain, which has one End If.
 			tokens = append(tokens, token{
 				typeof:    Conditional,
@@ -2231,6 +2230,16 @@ func groupStatement(groupType tokenType, identifier *string) controlFlowGroup {
 	}
 
 	return controlFlowGroups[groupingIdx]
+}
+
+// moveAboveIf moves the actions inserted for an 'else if' condition above the if that opened the chain. Between two
+// branches they would run as part of the first one.
+func moveAboveIf(group controlFlowGroup, tokensBefore int) {
+	var inserted = slices.Clone(tokens[tokensBefore:])
+	tokens = slices.Insert(tokens[:tokensBefore], group.ifIndex, inserted...)
+
+	group.ifIndex += len(inserted)
+	controlFlowGroups[groupingIdx] = group
 }
 
 // checkNothingInserted errors when actions were inserted for a value that sits between two branches, where they would

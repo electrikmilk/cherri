@@ -185,4 +185,29 @@ if @n == 1 {
 }
 if @r != "other" { mustOutput("❌ FAIL: else if with && falls through", "❌ FAIL: else if with && falls through") }
 
+// else if with expressions and action calls, which run before the if
+@n = 2
+@r = "wrong"
+if @n == 1 {
+    @r = "one"
+} else if @n + 1 == 4 {
+    @r = "three"
+} else if uppercase("two") == "TWO" && @n == @n * 1 {
+    @r = "two"
+} else {
+    @r = "other"
+}
+if @r != "two" { mustOutput("❌ FAIL: else if with inline values", "❌ FAIL: else if with inline values") }
+
+// else if with a conditional value as an argument, in an if that outputs
+const picked = if @n == 1 {
+    text("one")
+} else if uppercase(@n > 1 ? "big" : "small") == "BIG" {
+    text("big")
+} else {
+    text("other")
+}
+@pickedStr = "{picked}"
+if @pickedStr != "big" { mustOutput("❌ FAIL: else if with a conditional argument", "❌ FAIL: else if with a conditional argument") }
+
 show("✅ All tests passed")
