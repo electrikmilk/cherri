@@ -13,7 +13,7 @@
 
 The primary goal is to make it practical to create large Shortcut projects (within the limitations of Shortcuts) and maintain them long term.
 
-[![Hello World Example](https://github.com/user-attachments/assets/dc2ce82e-f85e-44ab-9f43-50f9518ddcda)](https://playground.cherrilang.org)
+[![Hello World Example](assets/hello_world.png)](https://playground.cherrilang.org)
 
 ### 🌟 Top Features
 
