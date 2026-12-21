@@ -43,13 +43,28 @@ func chooseSigningService() SigningService {
 }
 
 func customSigningServer() SigningService {
-	return SigningService{
+	var url = args.Value("signing-server")
+	var service = SigningService{
 		name: "Custom Signing Server URL",
-		url:  args.Value("signing-server"),
+		url:  url,
 		info: func() string {
-			return ansi("Sending to "+args.Value("signing-server"), cyan)
+			return ansi("Sending to "+url, cyan)
 		},
 	}
+
+	if !args.Using("signing-api") {
+		return service
+	}
+
+	switch args.Value("signing-api") {
+	case "json":
+	case "form":
+		service.requestBody = formSigningRequestBody
+	default:
+		exit(fmt.Sprintf("Unknown --signing-api= value '%s', expected json or form.", args.Value("signing-api")))
+	}
+
+	return service
 }
 
 // Sign the Shortcut using a signing service.
@@ -97,6 +112,24 @@ func jsonSigningRequestBody() (*bytes.Buffer, string) {
 	return bytes.NewBuffer(jsonPayload), "application/json"
 }
 
+func writeShortcutFormFile(form *multipart.Writer, fieldName string) {
+	var shortcutFile, fileErr = form.CreateFormFile(fieldName, basename+".shortcut")
+	handle(fileErr)
+	var _, writeErr = shortcutFile.Write(marshalShortcutPlist())
+	handle(writeErr)
+}
+
+func formSigningRequestBody() (*bytes.Buffer, string) {
+	var body bytes.Buffer
+	var form = multipart.NewWriter(&body)
+
+	writeShortcutFormFile(form, "file")
+
+	handle(form.Close())
+
+	return &body, form.FormDataContentType()
+}
+
 func hubSignRequestBody(apiKey string) (*bytes.Buffer, string) {
 	var body bytes.Buffer
 	var form = multipart.NewWriter(&body)
@@ -104,10 +137,7 @@ func hubSignRequestBody(apiKey string) (*bytes.Buffer, string) {
 	handle(form.WriteField("shortcut_name", basename))
 	handle(form.WriteField("api_key", apiKey))
 
-	var shortcutFile, fileErr = form.CreateFormFile("shortcut_file", basename+".shortcut")
-	handle(fileErr)
-	var _, writeErr = shortcutFile.Write(marshalShortcutPlist())
-	handle(writeErr)
+	writeShortcutFormFile(form, "shortcut_file")
 
 	handle(form.Close())
 

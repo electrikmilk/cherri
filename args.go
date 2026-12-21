@@ -114,6 +114,13 @@ func init() {
 		Description:  "Sign the compiled Shortcut using a remote signing service that runs https://github.com/scaxyz/shortcut-signing-server.",
 	})
 	args.Register(args.Argument{
+		Name:         "signing-api",
+		ExpectsValue: true,
+		Values:       []string{"json", "form"},
+		DefaultValue: "json",
+		Description:  "How to send the Shortcut to a signing server URL, json is what shortcut-signing-server takes.",
+	})
+	args.Register(args.Argument{
 		Name:        "hubsign",
 		Description: "Sign the compiled Shortcut using RoutineHub's remote signing service. (Requires --routinehub-api-key).",
 	})
