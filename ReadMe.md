@@ -26,7 +26,7 @@ The primary goal is to make it practical to create large Shortcut projects (with
 - 🪶 Optimized to create as small as possible Shortcuts and reduce memory usage at runtime
 - ❓ Define import questions
 - 🔀 Convert Shortcuts from an iCloud link or file with the `--import=` option
-- 🔏 Signs using macOS, falls back on [HubSign](https://routinehub.co/membership) (requires a RoutineHub API key, `--routinehub-api-key=`) or another server that uses [scaxyz/shortcut-signing-server](https://github.com/scaxyz/shortcut-signing-server)
+- 🔏 Signs using macOS, or a signing service with `--signing-server=`: `shortcuty` ([Shortcuty](https://github.com/Shortcuty/Signing-Server-API-Documentation)), `hubsign` ([HubSign](https://routinehub.co/membership), requires a RoutineHub API key, `--routinehub-api-key=`) or the URL of a server that uses [scaxyz/shortcut-signing-server](https://github.com/scaxyz/shortcut-signing-server) or takes a form upload (`--signing-api=form`)
 
 #### Maintainability
 

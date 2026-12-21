@@ -12,7 +12,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/electrikmilk/args-parser"
 	"howett.net/plist"
@@ -91,15 +90,6 @@ func compileTests(t *testing.T) {
 		fmt.Print("\n")
 
 		resetParser()
-
-		if signFailed {
-			fmt.Println(ansi("Using remote service HubSign", cyan, bold))
-			for i := 5; i > 0; i-- {
-				fmt.Print(ansi(fmt.Sprintf("Respectfully waiting %d second(s) between tests...\r", i), cyan))
-				time.Sleep(1 * time.Second)
-			}
-			fmt.Print("\n")
-		}
 	}
 }
 

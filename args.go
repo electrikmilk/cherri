@@ -21,7 +21,7 @@ func init() {
 	args.Register(args.Argument{
 		Name:         "share",
 		Short:        "s",
-		Description:  "Set the signing mode.",
+		Description:  "Set the signing mode. Does not apply to signing services (--signing-server=).",
 		Values:       []string{"anyone", "contacts"},
 		DefaultValue: "contacts",
 		ExpectsValue: true,
@@ -111,7 +111,7 @@ func init() {
 	args.Register(args.Argument{
 		Name:         "signing-server",
 		ExpectsValue: true,
-		Description:  "Sign the compiled Shortcut using a remote signing service that runs https://github.com/scaxyz/shortcut-signing-server.",
+		Description:  "Sign using RoutineHub HubSign, Shortcuty Sign or a custom signing server URL. " + ansi("Warning: Using hubsign or shortcuty uploads your Shortcut to a third party.", bold),
 	})
 	args.Register(args.Argument{
 		Name:         "signing-api",
@@ -121,13 +121,9 @@ func init() {
 		Description:  "How to send the Shortcut to a signing server URL, json is what shortcut-signing-server takes.",
 	})
 	args.Register(args.Argument{
-		Name:        "hubsign",
-		Description: "Sign the compiled Shortcut using RoutineHub's remote signing service. (Requires --routinehub-api-key).",
-	})
-	args.Register(args.Argument{
 		Name:         "routinehub-api-key",
 		ExpectsValue: true,
-		Description:  "RoutineHub API key used to sign using HubSign.",
+		Description:  "RoutineHub API key for --signing-server=hubsign.",
 	})
 	args.Register(args.Argument{
 		Name:        "no-ansi",

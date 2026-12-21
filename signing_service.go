@@ -24,26 +24,36 @@ const signingAttempts = 3
 const initialSigningBackoff = 5 * time.Second
 
 type SigningService struct {
-	name string
-	url  string
-	info func() string
-	// requestBody returns the request body and its content type, defaults to the JSON body of shortcut-signing-server.
+	name        string
+	url         string
+	info        func() string
 	requestBody func() (*bytes.Buffer, string)
 }
 
-// signService can be set before signing, like in tests, to skip choosing a service from the arguments.
+// signService is chosen before compiling so an invalid signing option fails before any work is done.
 var signService SigningService
 
 func chooseSigningService() SigningService {
-	if args.Using("signing-server") {
-		return customSigningServer()
+	var server = args.Value("signing-server")
+	var namedServices = map[string]func() SigningService{
+		"hubsign":   useHubSign,
+		"shortcuty": useShortcuty,
+	}
+	if namedService, found := namedServices[server]; found {
+		if args.Using("signing-api") {
+			exit(fmt.Sprintf("--signing-api= is only for a custom server URL, not %s.", server))
+		}
+		return namedService()
 	}
 
-	return hubSign()
+	if server == "" {
+		exit("Provide hubsign, shortcuty or a server URL using the --signing-server= option.")
+	}
+
+	return customSigningServer(server)
 }
 
-func customSigningServer() SigningService {
-	var url = args.Value("signing-server")
+func customSigningServer(url string) SigningService {
 	var service = SigningService{
 		name: "Custom Signing Server URL",
 		url:  url,
@@ -52,12 +62,9 @@ func customSigningServer() SigningService {
 		},
 	}
 
-	if !args.Using("signing-api") {
-		return service
-	}
-
 	switch args.Value("signing-api") {
-	case "json":
+	case "", "json":
+		service.requestBody = jsonSigningRequestBody
 	case "form":
 		service.requestBody = formSigningRequestBody
 	default:
@@ -69,10 +76,6 @@ func customSigningServer() SigningService {
 
 // Sign the Shortcut using a signing service.
 func useSigningService() {
-	if signService.url == "" {
-		signService = chooseSigningService()
-	}
-
 	if !args.Using("no-ansi") {
 		fmt.Println(ansi(fmt.Sprintf("Signing using %s service...", signService.name), green))
 		if signService.info != nil {
@@ -145,11 +148,7 @@ func hubSignRequestBody(apiKey string) (*bytes.Buffer, string) {
 }
 
 func requestSignedShortcut() []byte {
-	var requestBody = signService.requestBody
-	if requestBody == nil {
-		requestBody = jsonSigningRequestBody
-	}
-	var body, contentType = requestBody()
+	var body, contentType = signService.requestBody()
 
 	var response = sendSigningRequest(body.Bytes(), contentType)
 	defer handleClose(response.Body)
@@ -208,7 +207,7 @@ func isRetryableSigningResponse(response *http.Response) bool {
 }
 
 // Sign the Shortcut using RoutineHub's signing service.
-func hubSign() SigningService {
+func useHubSign() SigningService {
 	var apiKey = args.Value("routinehub-api-key")
 	if apiKey == "" {
 		exit("Signing using HubSign requires an API key, provide one using the --routinehub-api-key= option.")
@@ -218,10 +217,26 @@ func hubSign() SigningService {
 		name: "HubSign",
 		url:  "https://routinehub.co/api/v1/sign-shortcut",
 		info: func() string {
-			return fmt.Sprintf("Powered By %s", ansi("RoutineHub", red))
+			return fmt.Sprintf("Powered by %s", ansi("RoutineHub", red))
 		},
 		requestBody: func() (*bytes.Buffer, string) {
 			return hubSignRequestBody(apiKey)
 		},
+	}
+}
+
+// Sign the Shortcut using Shortcuty's signing service.
+func useShortcuty() SigningService {
+	if args.Value("share") == "contacts" {
+		exit("Shortcuty only signs Shortcuts for anyone, remove --share=contacts or use another signing service.")
+	}
+
+	return SigningService{
+		name: "Shortcuty",
+		url:  "https://sign.shortcuty.app/sign",
+		info: func() string {
+			return fmt.Sprintf("Powered by %s", ansi("Shortcuty", blue))
+		},
+		requestBody: jsonSigningRequestBody,
 	}
 }

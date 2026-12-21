@@ -65,10 +65,9 @@ func createShortcut() {
 	inputPath = fmt.Sprintf("%s%s%s", relativePath, workflowName, unsignedEnd)
 
 	if !args.Using("skip-sign") {
-		switch {
-		case args.Using("signing-server"), args.Using("hubsign"):
+		if args.Using("signing-server") {
 			useSigningService()
-		default:
+		} else {
 			sign()
 		}
 
