@@ -60,7 +60,7 @@ reproduce it and what environment it may be isolated to are clearly communicated
   - The same goes for decompilation: it is more important that an action is decompiled properly into simple Cherri that compiles than that a Go test passes. Only decompile into notation if it is very simple to do so.
   - A Go test needs to test something else, or test differently than the main tests, otherwise it is redundant.
 - Test your feature or bug fix by writing a Cherri file and checking that it compiles to a valid Shortcut. If you are on
-  a non-macOS platform, ensure you use the `--hubsign` option with a RoutineHub API key (`--routinehub-api-key=`) to test the Shortcut signs successfully. Never commit your API key.
+  a non-macOS platform, ensure you use `--signing-server=shortcuty`, or `--signing-server=hubsign` with a RoutineHub API key (`--routinehub-api-key=`), to test the Shortcut signs successfully. Never commit your API key.
 - Use `go test` to test Cherri using one of the following test names:
   - **macOS:** `go test -run TestCherri` Runs all Cherri code tests in the `/tests/` directory.
   - **Linux, other:** `go test -run TestCompileNoSign` Runs all Cherri code tests, but skips signing the produced Shortcuts.
