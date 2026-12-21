@@ -13,11 +13,15 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/electrikmilk/args-parser"
 	"howett.net/plist"
 )
+
+const signingAttempts = 3
+const initialSigningBackoff = 5 * time.Second
 
 type SigningService struct {
 	name string
@@ -117,16 +121,7 @@ func requestSignedShortcut() []byte {
 	}
 	var body, contentType = requestBody()
 
-	var request, httpErr = http.NewRequest("POST", signService.url, body)
-	handle(httpErr)
-	request.Header.Set("Content-Type", contentType)
-	request.Header.Set("User-Agent", "cherri/"+version)
-
-	var client = &http.Client{
-		Timeout: time.Second * 30,
-	}
-	var response, resErr = client.Do(request)
-	handle(resErr)
+	var response = sendSigningRequest(body.Bytes(), contentType)
 	defer handleClose(response.Body)
 
 	// Checked before the content type because error responses can have any content type.
@@ -144,6 +139,42 @@ func requestSignedShortcut() []byte {
 	handle(readErr)
 
 	return signedBody
+}
+
+func sendSigningRequest(body []byte, contentType string) *http.Response {
+	var client = &http.Client{
+		Timeout: time.Second * 30,
+	}
+	var backoff = initialSigningBackoff
+
+	for attempt := 1; ; attempt++ {
+		var request, httpErr = http.NewRequest("POST", signService.url, bytes.NewReader(body))
+		handle(httpErr)
+		request.Header.Set("Content-Type", contentType)
+		request.Header.Set("User-Agent", "cherri/"+version)
+
+		var response, resErr = client.Do(request)
+		handle(resErr)
+		if attempt == signingAttempts || !isRetryableSigningResponse(response) {
+			return response
+		}
+		handleClose(response.Body)
+
+		fmt.Println(ansi(fmt.Sprintf("%s did not sign Shortcut (%s), retrying in %s (attempt %d of %d)...", signService.name, response.Status, backoff, attempt+1, signingAttempts), orange))
+		time.Sleep(backoff)
+		backoff *= 2
+	}
+}
+
+// A Cloudflare challenge page is HTML with a 200 or 403 status, any other HTML page is a wrong URL that will not recover.
+func isRetryableSigningResponse(response *http.Response) bool {
+	if response.StatusCode == http.StatusTooManyRequests || response.StatusCode >= http.StatusInternalServerError {
+		return true
+	}
+
+	var isHTML = strings.HasPrefix(response.Header.Get("Content-Type"), "text/html")
+
+	return isHTML && (response.StatusCode == http.StatusOK || response.StatusCode == http.StatusForbidden)
 }
 
 // Sign the Shortcut using RoutineHub's signing service.
