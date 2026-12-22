@@ -152,10 +152,7 @@ func parseInclude() (includedPath string, includeSource string) {
 	handle(includeReadErr)
 	included = append(included, resolvedPath)
 
-	includeSource = string(includeFileBytes)
-	if !standardLibrary {
-		includeSource = normalizeLineEndings(includeSource)
-	}
+	includeSource = normalizeLineEndings(string(includeFileBytes))
 
 	return resolvedPath, includeSource
 }
