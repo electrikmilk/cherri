@@ -6,6 +6,10 @@ flashlightOff()
 toggleFlashlight()
 toggleFlashlight(0.3)
 
+setHotspot(true)
+setHotspot(false)
+toggleHotspot()
+
 @app = "notes"
 openApp("notes")
 openApp(@app)

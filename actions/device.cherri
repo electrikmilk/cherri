@@ -149,7 +149,7 @@ action !mac v27 'setvolume' setAlertVolume(float volume: 'WFVolume') {
 }
 
 // [Doc]: [Personal Hotspot] Personal Hotspot
-action toggleSet !mac 'personalhotspot.set' Hotspot
+action toggleSet !mac 'personalhotspot.set' Hotspot 'OnValue'
 
 // [Doc]: [Passwords] Search Passwords: Searches passwords in the Passwords app.
 action 'openpasswords' searchPasswords(text query: 'WFShowPasswordsSearchTerm')
