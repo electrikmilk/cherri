@@ -11,6 +11,9 @@ filterFiles(@files, 5)
 filterFiles(@files, 5, "File Size")
 filterFiles(@files, 5, "File Size", "Biggest First")
 
+getFileDetail(@files, "File Size")
+getFileDetail(@files, "File Extension")
+
 getFileFromFolder("~/Documents", "report.pdf")
 getFileFromFolder("Shortcuts/Documents", "notes.txt", false)
 getFileFromFolder("~/Documents/Projects/Cherri", "main.go")
