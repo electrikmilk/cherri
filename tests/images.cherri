@@ -3,6 +3,7 @@
 @images = selectPhotos(true)
 
 @combined = combineImages(@images, "In a Grid")
+combineImages(@images, "Horizontally", 0)
 
 @image = getFirstItem(@images)
 

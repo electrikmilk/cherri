@@ -3,12 +3,13 @@ Images Actions
 */
 
 enum imageCombineMode {
+    'Horizontally',
     'Vertically',
     'In a Grid'
 }
 
 // [Doc]: [Image Editing] Combine Images
-action combineImages(variable images: 'WFInput', imageCombineMode ?mode: 'WFImageCombineMode' = "Vertically", number ?spacing: 'WFImageCombineSpacing' = 1)
+action 'image.combine' combineImages(variable images: 'WFInput', imageCombineMode ?mode: 'WFImageCombineMode' = "Vertically", number ?spacing: 'WFImageCombineSpacing' = 1)
 
 enum cropImagePosition {
 	'Center',
