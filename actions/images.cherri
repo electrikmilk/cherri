@@ -9,7 +9,7 @@ enum imageCombineMode {
 }
 
 // [Doc]: [Image Editing] Combine Images
-action 'image.combine' combineImages(variable images: 'WFInput', imageCombineMode ?mode: 'WFImageCombineMode' = "Vertically", number ?spacing: 'WFImageCombineSpacing' = 1)
+action 'image.combine' combineImages(variable images: 'WFInput', imageCombineMode ?mode: 'WFImageCombineMode' = "Horizontally", text ?spacing: 'WFImageCombineSpacing' = "0")
 
 enum cropImagePosition {
 	'Center',
