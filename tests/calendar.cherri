@@ -57,5 +57,6 @@ makeRemindersSection("Section 2", ShortcutInput)
 deleteRemindersGroups(group, true)
 deleteRemindersSections(section)
 deleteRemindersSections(section, true)
+openRemindersList(group)
 
 show("✅ All tests passed")
