@@ -934,36 +934,8 @@ var actions = map[string]*actionDefinition{
 			return appendSetMultitaskingModeParam("Stage Manager", "stageManager", "squares.leading.rectangle")
 		},
 	},
-	"setFocusMode": {
-		appendParamsFunc: func(args []actionArgument) map[string]any {
-			if len(args) > 0 {
-				var mode = getArgValue(args[0]).(string)
-				if fm, found := focusModes[mode]; found {
-					return map[string]any{
-						"FocusModes": fm,
-					}
-				}
-			}
-
-			return map[string]any{}
-		},
-	},
-	"toggleFocusMode": {
-		appendParamsFunc: func(args []actionArgument) map[string]any {
-			var params = map[string]any{
-				"Operation": "Toggle",
-			}
-
-			if len(args) > 0 {
-				var mode = getArgValue(args[0]).(string)
-				if fm, found := focusModes[mode]; found {
-					params["FocusModes"] = fm
-				}
-			}
-
-			return params
-		},
-	},
+	"setFocusMode":    {appendParamsFunc: appendFocusModeParam},
+	"toggleFocusMode": {appendParamsFunc: appendFocusModeParam},
 	"generateImage": {
 		appendParamsFunc: func(args []actionArgument) map[string]any {
 			if len(args) < 3 {
@@ -1031,6 +1003,18 @@ func limitEnabledParams(args []actionArgument, limitIndex int) map[string]any {
 	return map[string]any{
 		"WFContentItemLimitEnabled": true,
 	}
+}
+
+func appendFocusModeParam(args []actionArgument) map[string]any {
+	if len(args) == 0 {
+		return map[string]any{}
+	}
+
+	if mode, isText := getArgValue(args[0]).(string); isText {
+		return map[string]any{"FocusModes": focusModes[mode]}
+	}
+
+	return map[string]any{"FocusModes": paramValue(args[0], Variable)}
 }
 
 type focusMode struct {

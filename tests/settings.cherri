@@ -13,6 +13,11 @@ setFocusMode("Sleep", "Event Ends")
 toggleFocusMode()
 toggleFocusMode("Driving")
 
+const currentFocusMode = getFocusMode()
+setFocusMode(currentFocusMode)
+setFocusMode(currentFocusMode, "I Leave")
+toggleFocusMode(currentFocusMode)
+
 getMultitaskingMode()
 
 show("✅ All tests passed")

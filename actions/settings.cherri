@@ -96,4 +96,6 @@ action internal 'dnd.set' setFocusMode(focusModes ?focusMode = "Do Not Disturb",
 }
 
 // [Doc]: [Notifications] Toggle Focus Mode: Toggle a focus mode.
-action internal 'dnd.set' toggleFocusMode(focusModes ?focusMode = "Do Not Disturb")
+action internal 'dnd.set' toggleFocusMode(focusModes ?focusMode = "Do Not Disturb") {
+    "Operation": "Toggle"
+}
