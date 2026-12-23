@@ -6,6 +6,12 @@ setWindowedMultitasking(true)
 setStageManagerMultitasking()
 setStageManagerMultitasking(true, false)
 
+DNDOn()
+DNDOn("Time", "17:00")
+DNDOn("I Leave")
+DNDOff()
+toggleDND()
+
 setFocusMode()
 setFocusMode("Work")
 setFocusMode("Personal", "Time", "17:00")

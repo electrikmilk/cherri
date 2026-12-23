@@ -14,31 +14,17 @@ enum focusUntil {
     'Event Ends'
 }
 
-// [Doc]: [Notifications] Turn On Do Not Disturb
-action 'dnd.set' DNDOn() {
-	"Enabled": 1,
-	"FocusModes": {
-		"DisplayString": "Do Not Disturb",
-		"Identifier": "com.apple.donotdisturb.mode.default"
-	}
+// [Doc]: [Notifications] Turn On Do Not Disturb: Optionally set until with optional arguments for time or event.
+action 'dnd.set' DNDOn(focusUntil ?until: 'AssertionType' = "Turned Off", text ?time: 'Time', variable ?event: 'Event') {
+	"Enabled": 1
 }
 
 // [Doc]: [Notifications] Turn Off Do Not Disturb
-action 'dnd.set' DNDOff() {
-	"Enabled": 0,
-	"FocusModes": {
-		"DisplayString": "Do Not Disturb",
-		"Identifier": "com.apple.donotdisturb.mode.default"
-	}
-}
+action 'dnd.set' DNDOff()
 
 // [Doc]: [Notifications] Toggle Do Not Disturb
 action 'dnd.set' toggleDND() {
-    "Operation": "Toggle",
-    "FocusModes": {
-        "DisplayString": "Do Not Disturb",
-        "Identifier": "com.apple.donotdisturb.mode.default"
-    }
+    "Operation": "Toggle"
 }
 
 // [Doc]: [Notifications] Get Focus Mode: Get the current Focus Mode.
