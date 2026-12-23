@@ -936,6 +936,7 @@ var actions = map[string]*actionDefinition{
 	},
 	"setFocusMode":    {appendParamsFunc: appendFocusModeParam},
 	"toggleFocusMode": {appendParamsFunc: appendFocusModeParam},
+	"turnFocusOff":    {appendParamsFunc: appendFocusModeParam},
 	"generateImage": {
 		appendParamsFunc: func(args []actionArgument) map[string]any {
 			if len(args) < 3 {

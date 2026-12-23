@@ -10,6 +10,8 @@ setFocusMode()
 setFocusMode("Work")
 setFocusMode("Personal", "Time", "17:00")
 setFocusMode("Sleep", "Event Ends")
+turnFocusOff()
+turnFocusOff("Personal")
 toggleFocusMode()
 toggleFocusMode("Driving")
 
@@ -17,6 +19,7 @@ const currentFocusMode = getFocusMode()
 setFocusMode(currentFocusMode)
 setFocusMode(currentFocusMode, "I Leave")
 toggleFocusMode(currentFocusMode)
+turnFocusOff(currentFocusMode)
 
 getMultitaskingMode()
 
