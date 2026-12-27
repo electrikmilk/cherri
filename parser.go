@@ -1362,9 +1362,7 @@ func collectTypeValues(typeName string, valueTypes map[string]string, slice *[]s
 func collectGlyphDefinition() {
 	var collectGlyph = collectUntil('\n')
 	if glyph, found := glyphs[collectGlyph]; found {
-		glyphInt, hexErr := strconv.ParseInt(fmt.Sprintf("%d", glyph), 10, 64)
-		handle(hexErr)
-		iconGlyph = glyphInt
+		iconGlyph = glyph
 	} else {
 		if !args.Using("no-ansi") {
 			fmt.Println(ansi("Build an icon for your Shortcut at https://glyphs.cherrilang.org/.", cyan))

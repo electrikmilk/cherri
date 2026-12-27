@@ -16,7 +16,7 @@ const defaultIconGlyph int64 = 61440
 
 var iconGlyph = defaultIconGlyph
 
-var glyphs = map[string]int{
+var glyphs = map[string]int64{
 	"car":                        59452,
 	"carMultiple":                61446,
 	"electricCar":                61447,

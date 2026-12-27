@@ -454,7 +454,7 @@ func decompileIcon() {
 
 	if icon.WFWorkflowIconGlyphNumber != iconGlyph {
 		for name, i := range glyphs {
-			if icon.WFWorkflowIconGlyphNumber != int64(i) {
+			if icon.WFWorkflowIconGlyphNumber != i {
 				continue
 			}
 
