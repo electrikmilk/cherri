@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"strings"
+	"path/filepath"
 
 	"github.com/electrikmilk/args-parser"
 	"howett.net/plist"
@@ -18,24 +18,18 @@ import (
 func getOutputPath(name string) string {
 	if args.Using("output") && args.Value("output") != "" {
 		var outputPathArg = args.Value("output")
-		var outputPathEnding = end(strings.Split(outputPathArg, "/"))
-
-		if !strings.Contains(outputPathEnding, ".") {
-			var outputPathInfo, outputPathErr = os.Stat(outputPathArg)
-			if os.IsNotExist(outputPathErr) {
-				exit(fmt.Sprintf("Output path '%s' does not exist!", outputPathArg))
-			}
-			if outputPathInfo.IsDir() {
-				if outputPathArg[len(outputPathArg)-1] != '/' {
-					outputPathArg = fmt.Sprintf("%s/", outputPathArg)
-				}
-				return fmt.Sprintf("%s%s", outputPathArg, name)
-			}
+		if info, err := os.Stat(outputPathArg); err == nil && info.IsDir() {
+			return filepath.Join(outputPathArg, name)
 		}
 
-		var relativeOutputPath = strings.Replace(outputPathArg, outputPathEnding, "", 1)
-		if _, err := os.Stat(relativeOutputPath); os.IsNotExist(err) {
-			exit(fmt.Sprintf("Output path '%s' does not exist!", relativeOutputPath))
+		var extension = filepath.Ext(name)
+		if filepath.Ext(outputPathArg) != extension {
+			exit(fmt.Sprintf("Output path '%s' is not a %s file or an existing directory!", outputPathArg, extension))
+		}
+
+		var parentDirectory = filepath.Dir(outputPathArg)
+		if _, err := os.Stat(parentDirectory); os.IsNotExist(err) {
+			exit(fmt.Sprintf("Output path '%s' does not exist!", parentDirectory))
 		}
 
 		return outputPathArg
