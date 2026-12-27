@@ -7,7 +7,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/electrikmilk/cherri)](https://github.com/electrikmilk/cherri/blob/main/go.mod)
 [![License](https://img.shields.io/github/license/electrikmilk/cherri)](https://github.com/electrikmilk/cherri/blob/main/LICENSE)
 ![Platform](https://img.shields.io/badge/platform-macOS-red)
-[![GoDoc](https://godoc.org/github.com/golang/gddo?status.svg)](https://pkg.go.dev/github.com/electrikmilk/cherri?tab=doc)
+[![GoDoc](https://godoc.org/github.com/golang/gddo?status.svg)](https://pkg.go.dev/github.com/electrikmilk/cherri/v3?tab=doc)
 
 **Cherri** (pronounced cherry) is a [Shortcuts](https://apps.apple.com/us/app/shortcuts/id1462947752) programming language that compiles directly to a valid runnable Shortcut.
 
@@ -56,7 +56,7 @@ The primary goal is to make it practical to create large Shortcut projects (with
 
 ## Installation
 
-You can install Cherri by downloading the latest release or via the Homebrew or Nix package managers:
+You can install Cherri by downloading the latest release or via the Homebrew or Nix package managers, or Go:
 
 ### Install via Homebrew
 
@@ -98,6 +98,14 @@ Alternatively, you can use `nix-direnv` to get an isolated, [effortless dev envi
 ```
 
 Then run `direnv allow` in the directory with the `flake.nix` file.
+
+### Install via Go
+
+If you have Go installed, you can run:
+
+```bash
+go install github.com/electrikmilk/cherri/v3@latest
+```
 
 ## Usage
 
