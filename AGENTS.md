@@ -75,6 +75,7 @@ The compiler uses heavy global state (see `resetParser()` in `cherri_test.go`). 
 | `functions.go` | Function definitions, header generation, `makeFunctionCall` |
 | `parser.go` | Parse cursor, token emission, `initParse`/`preParse`/`parse` |
 | `decompile.go` | `.plist` -> `.cherri` |
+| `filters.go` | `filter` declarations and `where { }` arguments |
 | `actions/` | Standard library actions written in Cherri (embedded) |
 | `stdfunc.cherri` | Standard library Cherri code (embedded) |
 
@@ -173,6 +174,21 @@ Omit `'identifier'` if it is the lowercased name, and `: 'key'` if it equals the
 - In an internal declaration, a parameter without `: 'key'` has no plist key. Write the key for parameters that should be written under their own name.
 - Variadic parameters (`text ...url`, `text ...?except` for zero allowed) must be last, have no default, and are internal-only.
 - The `builtin` docs category (`makeVCard`, `embedFile`) cannot be declared in Cherri and stays in Go.
+
+**Filters:** declare the properties a filter action accepts, then give the action a parameter of that type:
+
+```cherri
+filter contactFilter {
+    'First Name': text,
+    'Group': enum,
+}
+
+action 'filter.contacts' filterContacts(variable contacts: 'WFContentItemInputParameter', contactFilter ?where: 'WFContentItemFilter')
+
+filterContacts(@contacts, where { 'First Name' == "Ada" && 'Group' == "Family" })
+```
+
+Kinds are `text`, `number`, `bool`, `date`, the name of an enum (a fixed set, checked) and a bare `enum` (values the user owns, such as groups and albums, unchecked). `text` writes `String` and `enum` writes `Enumeration`. A bare `enum` such as Group showed no value when written as `String`. A named enum is written as `Enumeration` too, which is unconfirmed. Take the property names from a plist Shortcuts wrote, as a name the declaration lacks is an error. `&&` and `||` cannot be mixed. `date` properties and operators with more than one value are not supported yet.
 
 **App intents:** declare `app Clock 'com.apple.clock' { 'CreateAlarmIntent', ... }` (use `app ImagePlayground:'Image Playground' '...'` when the descriptor name has spaces), then `action #Clock.DeleteAlarmIntent name(...)`. This sets `AppIntentDescriptor`, and without a quoted identifier the identifier defaults to bundle + intent; keep one (`action #Notes.OpenNoteLinkAction 'shownote' ...`) when it differs. Undeclared apps/intents and duplicate intents are errors. An app can be redeclared with more intents but must keep the same bundle and name. `app` must be followed by a space so `appendToFile` etc. are not read as declarations.
 
