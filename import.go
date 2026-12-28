@@ -80,7 +80,7 @@ func downloadShortcut() []byte {
 	handle(decodeErr)
 
 	var downloadURL = record.Fields.Shortcut.Value.DownloadURL
-	basename = record.Fields.Name.Value
+	basename = filepath.Base(record.Fields.Name.Value)
 	record = iCloudRecord{}
 
 	var response, httpErr = http.Get(downloadURL)
