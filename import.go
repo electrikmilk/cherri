@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -42,12 +43,20 @@ type ShortcutRecordValue struct {
 	DownloadURL string
 }
 
+const maxRecordBytes = 1 << 20
+const maxShortcutBytes = 100 << 20
+
+var iCloudRecordHost = regexp.MustCompile(`(?i)^(www\.)?icloud\.com$`)
+var iCloudDownloadHost = regexp.MustCompile(`(?i)^([a-z0-9-]+\.)*icloud-content\.com$`)
+
+var errUntrustedHost = errors.New("untrusted host")
+
 var importPath string
 
 // Imports a Shortcut for decompilation based on path given.
 func importShortcut(path string) (shortcutBytes []byte) {
 	importPath = path
-	var icloudURLRegex = regexp.MustCompile(`^https://(?:www.)?icloud\.com/shortcuts/.+$`)
+	var icloudURLRegex = regexp.MustCompile(`^https://(?:www\.)?icloud\.com/shortcuts/.+$`)
 	if icloudURLRegex.MatchString(importPath) {
 		shortcutBytes = downloadShortcut()
 	} else {
@@ -68,30 +77,31 @@ func importShortcut(path string) (shortcutBytes []byte) {
 func downloadShortcut() []byte {
 	importPath = strings.Replace(importPath, "/shortcuts/", "/shortcuts/api/records/", 1)
 
-	var apiResponse, apiErr = http.Get(importPath)
-	handle(apiErr)
+	var apiResponse = trustedGet(importPath, iCloudRecordHost)
 	defer handleClose(apiResponse.Body)
 	if apiResponse.StatusCode != http.StatusOK {
 		exit("import: Failed to get Shortcut file URL from iCloud Shortcuts API.")
 	}
 
 	var record iCloudRecord
-	var decodeErr = json.NewDecoder(apiResponse.Body).Decode(&record)
+	var decodeErr = json.NewDecoder(io.LimitReader(apiResponse.Body, maxRecordBytes)).Decode(&record)
 	handle(decodeErr)
 
 	var downloadURL = record.Fields.Shortcut.Value.DownloadURL
 	basename = filepath.Base(record.Fields.Name.Value)
 	record = iCloudRecord{}
 
-	var response, httpErr = http.Get(downloadURL)
-	handle(httpErr)
+	var response = trustedGet(downloadURL, iCloudDownloadHost)
 	defer handleClose(response.Body)
 	if response.StatusCode != http.StatusOK {
 		exit("icloud: Failed to download Shortcut file :(")
 	}
 
-	var b, readErr = io.ReadAll(response.Body)
+	var b, readErr = io.ReadAll(io.LimitReader(response.Body, maxShortcutBytes+1))
 	handle(readErr)
+	if len(b) > maxShortcutBytes {
+		exit("icloud: Shortcut file is too large.")
+	}
 
 	if args.Using("debug") {
 		writeErr := os.WriteFile(basename+"_decompile.plist", b, 0600)
@@ -99,6 +109,39 @@ func downloadShortcut() []byte {
 	}
 
 	return b
+}
+
+func checkTrustedURL(rawURL string, trustedHost *regexp.Regexp) error {
+	var parsed, parseErr = url.Parse(rawURL)
+	if parseErr != nil {
+		return parseErr
+	}
+	if parsed.Scheme != "https" || parsed.Port() != "" || !trustedHost.MatchString(parsed.Hostname()) {
+		return fmt.Errorf("import: %w: %s", errUntrustedHost, parsed.Host)
+	}
+
+	return nil
+}
+
+// The download URL comes from the API response, so every request and redirect must stay on iCloud hosts.
+func trustedGet(rawURL string, trustedHost *regexp.Regexp) *http.Response {
+	var checkErr = checkTrustedURL(rawURL, trustedHost)
+	if checkErr != nil {
+		exit(checkErr.Error())
+	}
+
+	var client = http.Client{
+		CheckRedirect: func(request *http.Request, _ []*http.Request) error {
+			return checkTrustedURL(request.URL.String(), trustedHost)
+		},
+	}
+	var response, getErr = client.Get(rawURL)
+	if errors.Is(getErr, errUntrustedHost) {
+		exit(getErr.Error())
+	}
+	handle(getErr)
+
+	return response
 }
 
 func readShortcutFile() []byte {
