@@ -19,4 +19,19 @@ action 'filter.images' filterTestImages(
     everyKind ?where: 'WFContentItemFilter'
 )
 
+@name = "Ada"
+
+filterTestImages(Ask, where { 'Name' == "Ada" && 'Age' > 3 })
+filterTestImages(Ask, where {'Name' contains "x"})
+filterTestImages(Ask, where {
+    'Name' == "Ada" ||
+    'Group' == "Family" ||
+    'Rating' == "High"
+})
+filterTestImages(Ask, where { 'Name' == "Hello {@name}" && 'Group' == @name })
+filterTestImages(Ask, where { 'Rating' == @name })
+filterTestImages(Ask, where { 'Age' > 2.5 && 'Name' == 'raw' })
+filterTestImages(Ask, where { 'Age' == Ask })
+filterTestImages(Ask, where { 'Is Hidden' == true })
+
 show("✅ All tests passed")

@@ -199,8 +199,13 @@ func collectFilterPredicate(filter string, end conditionEnd) (predicate conditio
 	if len(predicate.arguments) > 2 {
 		parserError("A filter predicate compares a property with one value. Operators that take more are not supported yet.")
 	}
+	var value = &predicate.arguments[1]
+	if value.valueType == Nil {
+		parserError(fmt.Sprintf("A filter predicate needs a value to compare with, but '%s' is compared with nil.", name))
+	}
+	checkArg(&parameterDefinition{name: property.name, validType: property.operandType()}, value)
 	if property.enum != "" {
-		checkFilterEnumValue(property, predicate.arguments[1])
+		checkFilterEnumValue(property, *value)
 	}
 
 	return

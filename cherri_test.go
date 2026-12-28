@@ -510,13 +510,18 @@ func TestFilterDeclarationErrors(t *testing.T) {
 
 func TestFilterArgumentErrors(t *testing.T) {
 	var cases = map[string]string{
-		"unknown-property": "Unknown property 'Nmae' for filter 'everyKind'",
-		"bad-enum-value":   "Invalid value 'Medium' for property 'Rating'\n\nValues: 'Low', 'High'",
-		"date-property":    "Date properties in a filter are not supported yet",
-		"mixed-operators":  "only the initially set logical operator '&&' is allowed",
-		"missing-where":    "Expected 'where {' for argument 'where'",
-		"missing-operator": "Expected an operator and a value after property 'Name'",
-		"between-operator": "A filter predicate compares a property with one value",
+		"unknown-property":  "Unknown property 'Nmae' for filter 'everyKind'",
+		"bad-enum-value":    "Invalid value 'Medium' for property 'Rating'\n\nValues: 'Low', 'High'",
+		"date-property":     "Date properties in a filter are not supported yet",
+		"mixed-operators":   "only the initially set logical operator '&&' is allowed",
+		"missing-where":     "Expected 'where {' for argument 'where'",
+		"missing-operator":  "Expected an operator and a value after property 'Name'",
+		"between-operator":  "A filter predicate compares a property with one value",
+		"number-value-text": "Invalid value of text for number argument 'Age'",
+		"text-value-number": "Invalid value of number for text argument 'Name'",
+		"enum-value-number": "Invalid value of number for text argument 'Rating'",
+		"bool-value-text":   "Invalid value of text for bool argument 'Hidden'",
+		"nil-value":         "A filter predicate needs a value to compare with",
 	}
 	for name, expected := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -526,6 +531,20 @@ func TestFilterArgumentErrors(t *testing.T) {
 				t.Fatalf("missing %q in output:\n%s", expected, output)
 			}
 		})
+	}
+}
+
+func TestFilterNumberIsPlainDecimal(t *testing.T) {
+	var cases = map[string]actionArgument{
+		"300":        {valueType: Integer, value: 300},
+		"1000000":    {valueType: Float, value: 1000000.0},
+		"12345678.5": {valueType: Float, value: 12345678.5},
+		"0.000001":   {valueType: Float, value: 0.000001},
+	}
+	for expected, argument := range cases {
+		if written := makeFilterNumber(argument); written != expected {
+			t.Errorf("number %v written as %v, expected %s", argument.value, written, expected)
+		}
 	}
 }
 
