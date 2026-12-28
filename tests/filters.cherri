@@ -2,6 +2,7 @@
 
 const family = filterContacts(Ask, where { 'Group' == "Family" && 'First Name' == "Ada" })
 const engineers = filterContacts(Ask, where { 'Job Title' contains "Engineer" })
+const sorted = filterContacts(Ask, nil, "First Name", "Z to A", 3)
 const recent = filterPhotos(Ask, where { 'Album' == "Recents" || 'Height' > 300 })
 
 show("✅ All tests passed")
