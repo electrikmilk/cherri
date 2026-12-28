@@ -650,6 +650,7 @@ func generateActionCode(focus parameterDefinition, showEnums bool) string {
 
 	if showEnums {
 		actionCode.WriteString(generateActionParamEnums(focus))
+		actionCode.WriteString(generateActionParamFilters(focus))
 	}
 
 	if args.Using("debug") {
@@ -768,12 +769,34 @@ func generateActionParamEnums(focus parameterDefinition) string {
 	return definition.String()
 }
 
+func generateActionParamFilters(focus parameterDefinition) string {
+	var definition strings.Builder
+	for _, param := range currentAction.definition.parameters {
+		if param.filter == "" || (focus.name != "" && focus.name != param.name) {
+			continue
+		}
+		definition.WriteString(ansi("filter ", orange))
+		definition.WriteString(param.filter)
+		definition.WriteString(ansi(" {\n", dim))
+		for _, property := range filters[param.filter] {
+			definition.WriteString(ansi(fmt.Sprintf("    '%s'", escapeRawString(property.name)), orange))
+			definition.WriteString(fmt.Sprintf(": %s,\n", property.declaredType()))
+		}
+		definition.WriteString(ansi("}\n\n", dim))
+	}
+
+	return definition.String()
+}
+
 func generateActionParamDefinition(param parameterDefinition) string {
 	var definition strings.Builder
 	var argType string
-	if param.enum == "" {
+	switch {
+	case param.filter != "":
+		argType = param.filter
+	case param.enum == "":
 		argType = string(param.validType)
-	} else {
+	default:
 		argType = param.enum
 		if args.Using("debug") && param.qty {
 			argType = "#" + argType

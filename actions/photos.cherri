@@ -16,6 +16,14 @@ enum albumOrderings {
     'Latest First',
 }
 
+filter photoFilter {
+    'Album': enum,
+    'Height': number,
+}
+
+// [Doc]: Filter Photos: Get the photos that match `where`.
+action 'filter.photos' filterPhotos(variable photos: 'WFContentItemInputParameter', photoFilter ?where: 'WFContentItemFilter'): array
+
 // [Doc]: Favorite Photos: Add photos to Favorites.
 action v27 #Photos.FavoriteAssetsIntent favoritePhotos(variable photos: 'assets')
 

@@ -119,6 +119,15 @@ func collectFilterProperty() (property filterProperty) {
 	return
 }
 
+// declaredType is the type as written in the declaration.
+func (property filterProperty) declaredType() string {
+	if property.enum != "" {
+		return property.enum
+	}
+
+	return string(property.valueType)
+}
+
 // operandType is the type the operators of a predicate are checked against.
 func (property filterProperty) operandType() tokenType {
 	if property.valueType == Enumeration {
