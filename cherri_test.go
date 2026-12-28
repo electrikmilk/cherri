@@ -490,6 +490,45 @@ func TestConditionalNeedsVariable(t *testing.T) {
 	}
 }
 
+func TestFilterDeclarationErrors(t *testing.T) {
+	var cases = map[string]string{
+		"duplicate-filter":   "Duplicate filter 'everyKind'",
+		"duplicate-property": "Duplicate property 'Name' in filter 'everyKind'",
+		"unknown-kind":       "Unknown type 'string' for filter property 'Name'",
+		"empty-filter":       "Expected at least one filter property",
+	}
+	for name, expected := range cases {
+		t.Run(name, func(t *testing.T) {
+			var output = compileInSubprocess(t, "tests/filter-errors/"+name+".cherri")
+
+			if !strings.Contains(output, expected) {
+				t.Fatalf("missing %q in output:\n%s", expected, output)
+			}
+		})
+	}
+}
+
+func TestFilterArgumentErrors(t *testing.T) {
+	var cases = map[string]string{
+		"unknown-property": "Unknown property 'Nmae' for filter 'everyKind'",
+		"bad-enum-value":   "Invalid value 'Medium' for property 'Rating'\n\nValues: 'Low', 'High'",
+		"date-property":    "Date properties in a filter are not supported yet",
+		"mixed-operators":  "only the initially set logical operator '&&' is allowed",
+		"missing-where":    "Expected 'where {' for argument 'where'",
+		"missing-operator": "Expected an operator and a value after property 'Name'",
+		"between-operator": "A filter predicate compares a property with one value",
+	}
+	for name, expected := range cases {
+		t.Run(name, func(t *testing.T) {
+			var output = compileInSubprocess(t, "tests/filter-errors/"+name+".cherri")
+
+			if !strings.Contains(output, expected) {
+				t.Fatalf("missing %q in output:\n%s", expected, output)
+			}
+		})
+	}
+}
+
 func TestCRLFSourceAndIncludeCompile(t *testing.T) {
 	var directory = t.TempDir()
 	var copyAsCRLF = func(name string) {

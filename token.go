@@ -82,6 +82,8 @@ const (
 	Variable    tokenType = "variable"
 	Conditional tokenType = "conditional"
 	Enumeration tokenType = "enum"
+	Filter      tokenType = "filter"
+	Where       tokenType = "where"
 	Quantity    tokenType = "qty"
 )
 

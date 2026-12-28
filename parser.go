@@ -962,6 +962,13 @@ func collectArgument(argIndex *int, param *parameterDefinition, paramsSize *int)
 	}
 	skipWhitespace()
 
+	if param.validType == Filter {
+		argument = collectFilterArgument(param)
+		skipWhitespace()
+
+		return
+	}
+
 	var valueType tokenType
 	var value any
 	var until = endOfNextItem(')')

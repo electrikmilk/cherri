@@ -1,0 +1,4 @@
+filter everyKind {
+    'Name': text,
+    'Name': number,
+}
