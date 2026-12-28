@@ -43,7 +43,11 @@ func chooseSigningService() SigningService {
 		if args.Using("signing-api") {
 			exit(fmt.Sprintf("--signing-api= is only for a custom server URL, not %s.", server))
 		}
-		return namedService()
+		var service = namedService()
+		if args.Value("share") == "contacts" {
+			exit(fmt.Sprintf("%s only signs Shortcuts for anyone, remove --share=contacts.", service.name))
+		}
+		return service
 	}
 
 	if server == "" {
@@ -227,10 +231,6 @@ func useHubSign() SigningService {
 
 // Sign the Shortcut using Shortcuty's signing service.
 func useShortcuty() SigningService {
-	if args.Value("share") == "contacts" {
-		exit("Shortcuty only signs Shortcuts for anyone, remove --share=contacts or use another signing service.")
-	}
-
 	return SigningService{
 		name: "Shortcuty",
 		url:  "https://sign.shortcuty.app/sign",

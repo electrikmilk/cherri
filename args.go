@@ -21,7 +21,7 @@ func init() {
 	args.Register(args.Argument{
 		Name:         "share",
 		Short:        "s",
-		Description:  "Set the signing mode. Does not apply to signing services (--signing-server=).",
+		Description:  "Set the signing mode. hubsign and shortcuty only sign for anyone.",
 		Values:       []string{"anyone", "contacts"},
 		DefaultValue: "contacts",
 		ExpectsValue: true,
