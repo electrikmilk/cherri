@@ -1117,10 +1117,17 @@ func collectVariable(constant bool) {
 // modifierTypes are the value types variableValueModifier makes an action for.
 var modifierTypes = []tokenType{Integer, Float, String, RawString}
 
+// checkArrayItem rejects array literals as items, as Shortcuts does not nest the lists the add to variable action builds.
+func checkArrayItem(valueType tokenType) {
+	if valueType == Arr {
+		parserError("Array literals cannot be array items.")
+	}
+}
+
 // checkModifierType rejects values without a known type, as the type decides the action that modifies the variable.
 func checkModifierType(identifier string, modifier tokenType, valueType tokenType, value any) {
-	// Arrays are appended to, whatever the value is.
 	if variables[identifier].valueType == Arr {
+		checkArrayItem(valueType)
 		return
 	}
 	if valueType == Variable {
@@ -2370,6 +2377,7 @@ func collectArray() (array []any) {
 		if valueType == Expression {
 			expressionToReference(&valueType, &value)
 		}
+		checkArrayItem(valueType)
 
 		array = append(array, value)
 
