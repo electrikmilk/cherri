@@ -8,18 +8,18 @@ app Notes 'com.apple.Notes' {
 }
 
 enum archiveFormat {
-    '.zip',
-    '.tar.gz',
-    '.tar.bz2',
-    '.tar.xz',
-    '.tar',
-    '.gz',
-    '.cpio',
-    '.iso',
+    'zip',
+    'tar.gz',
+    'tar.bz2',
+    'tar.xz',
+    'tar',
+    'gz',
+    'cpio',
+    'iso',
 }
 
 // [Doc]: [Archives] Make Archive: Create an archive of `files` named `name` in `format`.
-action 'makezip' makeArchive(variable files: 'WFInput', archiveFormat ?format: 'WFArchiveFormat' = ".zip", text ?name: 'WFZIPName')
+action 'makezip' makeArchive(variable files: 'WFInput', archiveFormat ?format: 'WFArchiveFormat' = "zip", text ?name: 'WFZIPName')
 
 // [Doc]: [Archives] Extract Archive: Extract files from the archive `file`.
 action 'unzip' extractArchive(variable file: 'WFArchive')
