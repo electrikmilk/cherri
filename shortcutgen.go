@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/electrikmilk/args-parser"
@@ -634,6 +635,8 @@ func paramValue(arg actionArgument, handleAs tokenType) any {
 		}
 	case Quantity:
 		return makeQuantityFieldValue(arg.value.([]actionArgument))
+	case Filter:
+		return makeFilterValue(arg.value.(filterArgument))
 	case RawString:
 		return arg.value.(string)
 	default:
@@ -979,6 +982,61 @@ func makeConditions(wfConditions *WFConditions) WFContentPredicateTableTemplate 
 		},
 		WFSerializationType: "WFContentPredicateTableTemplate",
 	}
+}
+
+func makeFilterValue(filter filterArgument) WFFilterTable {
+	var prefix = filter.conditions.WFActionParameterFilterPrefix
+	if prefix == -1 {
+		prefix = conditionFilterPrefixes[And]
+	}
+
+	var templates []WFFilterTemplate
+	for _, predicate := range filter.conditions.conditions {
+		var property = predicate.arguments[0].value.(filterProperty)
+		templates = append(templates, WFFilterTemplate{
+			Operator:  predicate.condition,
+			Property:  property.name,
+			Removable: true,
+			Values:    makeFilterValues(property, predicate.arguments[1]),
+		})
+	}
+
+	return WFFilterTable{
+		Value: WFFilterValue{
+			WFActionParameterFilterPrefix:    prefix,
+			WFActionParameterFilterTemplates: templates,
+		},
+		WFSerializationType: "WFContentPredicateTableTemplate",
+	}
+}
+
+// makeFilterValues writes the value a predicate compares with under the key Shortcuts uses for the kind of property.
+func makeFilterValues(property filterProperty, value actionArgument) map[string]any {
+	switch property.valueType {
+	case Integer:
+		return map[string]any{"Number": makeFilterNumber(value)}
+	case Bool:
+		return map[string]any{"Bool": paramValue(value, Bool)}
+	case Enumeration:
+		return map[string]any{"Enumeration": map[string]any{
+			"Value":               paramValue(value, Enumeration),
+			"WFSerializationType": "WFStringSubstitutableState",
+		}}
+	}
+
+	return map[string]any{"String": paramValue(value, String)}
+}
+
+// makeFilterNumber writes a number as the string Shortcuts stores it as, since a filter's number can be typed text.
+func makeFilterNumber(value actionArgument) any {
+	switch number := value.value.(type) {
+	case int:
+		return strconv.Itoa(number)
+	case float64:
+		return strconv.FormatFloat(number, 'f', -1, 64)
+	}
+
+	return paramValue(value, String)
 }
 
 func conditionalParameter(param *WFConditionParam, arg actionArgument, inputType tokenType) {

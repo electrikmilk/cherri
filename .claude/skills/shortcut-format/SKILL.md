@@ -80,7 +80,7 @@ A plain value is a plist string, number, boolean, array or dictionary. A wrapped
 | `WFDictionaryFieldValue` | `WFDictionaryFieldValueItems` |
 | `WFArrayParameterState` | Array of items |
 | `WFNumberSubstitutableState` | A boolean (a number in the library) |
-| `WFContentPredicateTableTemplate` | Several conditions, and the filters of some automations (database) |
+| `WFContentPredicateTableTemplate` | Several conditions, the filters of filter actions (see Filters), and the filters of some automations (database) |
 | `WFTokenAttachmentParameterState` | A file in a dictionary item: its `Value` is a `WFTextTokenAttachment` |
 | `WFQuantityFieldValue` | `Magnitude` and `Unit` (library) |
 | `WFContactFieldValue` | Contact entries (library) |
@@ -134,6 +134,26 @@ A condition's `WFInput` wraps the reference twice: `Type` is `Variable` and `Var
 `WFCondition` is an integer. The codes are in `conditions` in `shortcut.go`, plus `1000` and `1001` in `shortcutgen.go`.
 
 Cherri writes conditions in `conditionParams` and `makeConditions` (`shortcutgen.go`) and reads blocks in `decompConditional`, `decompMenu`, `decompRepeat` and `decompFor` (`decompile.go`).
+
+## Filters
+
+Filter actions (`is.workflow.actions.filter.*`) store their predicates in `WFContentItemFilter`, a `WFContentPredicateTableTemplate` like several conditions, with `WFActionParameterFilterPrefix` (`0` is Any and `1` is All) and `WFContentPredicateBoundedDate`. Each template tests a property instead of a variable: `Operator` (the codes of `conditions`), `Property` (its English name), `Removable` and `Values`.
+
+`Values` has a key for the kind of property, and sometimes `Unit`:
+
+| Key | Holds | Seen on |
+|---|---|---|
+| `String` | Text, or a `WFTextTokenString` with a reference (from a plist in issue 128) | Contacts First Name, Windows App Name |
+| `Number` | The number as a string | Images Width, Photos Height |
+| `Bool` | A boolean. A template with none looks like true | Windows Is Hidden, VPNs Is Connected |
+| `Date` | A plist `<date>` | Calendar events End Date |
+| `Enumeration` | A `WFStringSubstitutableState` whose `Value` is the string, or a `WFTextTokenAttachment` for a reference | Contacts Group, Photos Album, Calendar events Calendar |
+
+Verified on 2026-12-27 on client version `5037.0.19`: a property whose values the user owns, such as Group, shows no value when written with `String`, and shows it with `Enumeration`. `Unit: 4` is on the Contacts, Files, Photos, Windows and VPNs templates and absent on Images and Calendar events, and Cherri does not write it. Files also has `ByteCountUnit`, and a relative date has `Bounded` and a `Unit` of `16`, which Cherri does not write either.
+
+A named enum, a fixed set such as a rating, is written as `Enumeration` too, but no plist has shown that. Build one to confirm.
+
+Cherri declares a filter's properties with `filter` (`filters.go`), writes them in `makeFilterValue` (`shortcutgen.go`) and reads them in `decompFilter` (`decompile.go`).
 
 ## Dictionaries and arrays
 

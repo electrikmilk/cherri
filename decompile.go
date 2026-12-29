@@ -209,6 +209,24 @@ func checkFilterTemplateIdentifiers(param map[string]interface{}) {
 	for _, filterTemplate := range templates {
 		if template, isMap := filterTemplate.(map[string]interface{}); isMap {
 			checkParamIdentifiers(template)
+			checkFilterValueIdentifiers(template)
+		}
+	}
+}
+
+// checkFilterValueIdentifiers maps the identifiers of a filter template's value. An enumeration wraps its reference one
+// level deeper than text does.
+func checkFilterValueIdentifiers(template map[string]interface{}) {
+	var values, _ = template["Values"].(map[string]interface{})
+	for _, value := range values {
+		var wrapped, isMap = value.(map[string]interface{})
+		if !isMap {
+			continue
+		}
+
+		checkParamValueAttachments(wrapped)
+		if inner, isInnerMap := wrapped["Value"].(map[string]interface{}); isInnerMap {
+			checkParamValueAttachments(inner)
 		}
 	}
 }
@@ -1273,6 +1291,96 @@ func decompConditionValues(condition map[string]interface{}) (values []string) {
 	return
 }
 
+// warnUnwrittenFilterKeys warns about the filter, sort and limit of an action that its definition has no parameter to
+// write them with, since they are dropped.
+func warnUnwrittenFilterKeys(name string, definition *actionDefinition, action *ShortcutAction) {
+	var unwritten = map[string]string{
+		"WFContentItemFilter":       "filter",
+		"WFContentItemSortProperty": "sort property",
+		"WFContentItemSortOrder":    "sort order",
+		"WFContentItemLimitNumber":  "limit",
+	}
+	for _, key := range slices.Sorted(maps.Keys(unwritten)) {
+		if action.WFWorkflowActionParameters[key] == nil || (key == "WFContentItemLimitNumber" && !limitIsEnabled(action)) {
+			continue
+		}
+		if slices.ContainsFunc(definition.parameters, func(param parameterDefinition) bool { return param.key == key }) {
+			continue
+		}
+
+		decompWarning(fmt.Sprintf("%s() has a %s, which it cannot write.", name, unwritten[key]))
+	}
+}
+
+// decompFilter writes the predicates of a filter parameter as its where argument.
+func decompFilter(param parameterDefinition, value any) string {
+	var filter, _ = value.(map[string]interface{})
+	var filterValue, _ = filter["Value"].(map[string]interface{})
+	var templates, _ = filterValue["WFActionParameterFilterTemplates"].([]interface{})
+
+	var predicates []string
+	for _, item := range templates {
+		var template, _ = item.(map[string]interface{})
+		if predicate, written := decompFilterPredicate(param.filter, template); written {
+			predicates = append(predicates, predicate)
+		}
+	}
+	if len(predicates) == 0 {
+		return ""
+	}
+
+	var prefix, _ = filterValue["WFActionParameterFilterPrefix"].(uint64)
+
+	return fmt.Sprintf("where { %s }", strings.Join(predicates, " "+convertFilterPrefix(int(prefix))+" "))
+}
+
+func decompFilterPredicate(filter string, template map[string]interface{}) (predicate string, written bool) {
+	var property, _ = template["Property"].(string)
+	var operatorCode, _ = template["Operator"].(uint64)
+	var operator = matchConditionOperator(int(operatorCode))
+	if operator == "" {
+		decompWarning(fmt.Sprintf("Filter property '%s' has operator %d, which cannot be written.", property, operatorCode))
+		return
+	}
+
+	var values, _ = template["Values"].(map[string]interface{})
+	var value, valueWritten = decompFilterValue(values)
+	if !valueWritten {
+		decompWarning(fmt.Sprintf("Filter property '%s' has a value that cannot be written.", property))
+		return
+	}
+
+	if _, declared := findFilterProperty(filter, property); !declared {
+		decompWarning(fmt.Sprintf("Filter '%s' does not declare property '%s', so this where will not compile until it does.", filter, property))
+	}
+
+	return fmt.Sprintf("'%s' %s %s", escapeRawString(property), operator, value), true
+}
+
+// decompFilterValue writes the value of a filter template, which Shortcuts stores under a key for the kind of property.
+func decompFilterValue(values map[string]interface{}) (string, bool) {
+	switch {
+	case values["String"] != nil:
+		return decompValue(values["String"]), true
+	case values["Number"] != nil:
+		if numberString, isString := values["Number"].(string); isString {
+			return decompValue(parseNumberString(numberString)), true
+		}
+
+		return decompValue(values["Number"]), true
+	case values["Bool"] != nil:
+		return decompValue(values["Bool"]), true
+	case values["Enumeration"] != nil:
+		var enumeration, _ = values["Enumeration"].(map[string]interface{})
+
+		return decompValue(enumeration["Value"]), true
+	case len(values) == 0:
+		return `""`, true
+	}
+
+	return "", false
+}
+
 type DictionaryActionParameters struct {
 	WFItems WFItems
 }
@@ -1805,6 +1913,7 @@ func makeActionCallCode(action *ShortcutAction) string {
 	}
 
 	defineActionVersion(matchedIdentifier, matchedAction)
+	warnUnwrittenFilterKeys(matchedIdentifier, &matchedAction, action)
 	lastCallName = matchedIdentifier
 
 	actionCallCode.WriteString(matchedIdentifier + "(")
@@ -1908,6 +2017,10 @@ func decompArgumentValue(param parameterDefinition, action *ShortcutAction) stri
 	var value, found = action.WFWorkflowActionParameters[param.key]
 	if !found || (param.key == "WFContentItemLimitNumber" && !limitIsEnabled(action)) {
 		return ""
+	}
+
+	if param.validType == Filter {
+		return decompFilter(param, value)
 	}
 
 	var argValue = decompValue(value)

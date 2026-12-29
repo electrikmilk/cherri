@@ -41,6 +41,7 @@ type parameterDefinition struct {
 	key          string
 	defaultValue any
 	enum         string
+	filter       string
 	qty          bool
 	ref          bool
 	optional     bool
@@ -649,6 +650,7 @@ func generateActionCode(focus parameterDefinition, showEnums bool) string {
 
 	if showEnums {
 		actionCode.WriteString(generateActionParamEnums(focus))
+		actionCode.WriteString(generateActionParamFilters(focus))
 	}
 
 	if args.Using("debug") {
@@ -767,12 +769,34 @@ func generateActionParamEnums(focus parameterDefinition) string {
 	return definition.String()
 }
 
+func generateActionParamFilters(focus parameterDefinition) string {
+	var definition strings.Builder
+	for _, param := range currentAction.definition.parameters {
+		if param.filter == "" || (focus.name != "" && focus.name != param.name) {
+			continue
+		}
+		definition.WriteString(ansi("filter ", orange))
+		definition.WriteString(param.filter)
+		definition.WriteString(ansi(" {\n", dim))
+		for _, property := range filters[param.filter] {
+			definition.WriteString(ansi(fmt.Sprintf("    '%s'", escapeRawString(property.name)), orange))
+			definition.WriteString(fmt.Sprintf(": %s,\n", property.declaredType()))
+		}
+		definition.WriteString(ansi("}\n\n", dim))
+	}
+
+	return definition.String()
+}
+
 func generateActionParamDefinition(param parameterDefinition) string {
 	var definition strings.Builder
 	var argType string
-	if param.enum == "" {
+	switch {
+	case param.filter != "":
+		argType = param.filter
+	case param.enum == "":
 		argType = string(param.validType)
-	} else {
+	default:
 		argType = param.enum
 		if args.Using("debug") && param.qty {
 			argType = "#" + argType
@@ -894,6 +918,8 @@ func parseActionDefinitions() {
 		case skipFreeText():
 		case startingTokenAheadWithSpace(Enumeration):
 			collectEnumeration()
+		case startingTokenAheadWithSpace(Filter):
+			collectFilterDeclaration()
 		case startingTokenAheadWithSpace(App):
 			collectAppDeclaration()
 		case startingTokenAheadWithSpace(Action):
@@ -1327,6 +1353,17 @@ func collectEnumerationType(valueType *tokenType, quantity *bool, until rune) (e
 	return enumeration
 }
 
+// collectFilterType collects the name of a declared filter as the type of a parameter, which takes a where argument.
+func collectFilterType(valueType *tokenType, until rune) (filter string) {
+	if filters[lookAheadUntil(until)] == nil {
+		return ""
+	}
+
+	*valueType = Filter
+
+	return collectUntil(until)
+}
+
 // collectParameterDefinitions collects the parameters of an action definition. A parameter without a key is named by default
 // except for internal actions, where one without a key is left to the compiler-defined logic to place.
 func collectParameterDefinitions(keyDefaultsToName bool) (arguments []parameterDefinition) {
@@ -1341,7 +1378,11 @@ func collectParameterDefinitions(keyDefaultsToName bool) (arguments []parameterD
 
 		var quantity bool
 		var enumeration = collectEnumerationType(&valueType, &quantity, ' ')
+		var filter string
 		if enumeration == "" {
+			filter = collectFilterType(&valueType, ' ')
+		}
+		if enumeration == "" && filter == "" {
 			collectType(&valueType, &value, ' ')
 			if valueType == Nil {
 				parserError("Argument type cannot be nil")
@@ -1408,6 +1449,7 @@ func collectParameterDefinitions(keyDefaultsToName bool) (arguments []parameterD
 			optional:     optional,
 			defaultValue: defaultValue,
 			enum:         enumeration,
+			filter:       filter,
 			qty:          quantity,
 			ref:          acceptsRef,
 			literal:      literal,

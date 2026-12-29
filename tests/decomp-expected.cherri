@@ -1,3 +1,5 @@
+#include 'actions/photos'
+#include 'actions/contacts'
 #define version 26
 #include 'actions/intelligence'
 #include 'actions/device'
@@ -222,3 +224,9 @@ const TừĐiển = "vietnamese"
 askCloudLLM("Name a color", false)
 const GetBatteryLevel = getBatteryLevel()
 count(GetBatteryLevel, "Items")
+const Contacts = filterContacts(ShortcutInput, where { 'First Name' == "Test" })
+filterContacts(ShortcutInput, where { 'Group' == ShortcutInput || 'Job Title' contains "Engineer" })
+filterPhotos(ShortcutInput, where { 'Album' == "Recents" || 'Height' == 300 })
+filterPhotos(ShortcutInput, where { 'Album' == Contacts })
+filterContacts(ShortcutInput, where { 'First Name' == Contacts })
+filterContacts(ShortcutInput, nil, "First Name", "Z to A", 3)

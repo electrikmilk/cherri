@@ -150,6 +150,24 @@ type WFContentPredicateTableTemplate struct {
 	WFSerializationType string           `plist:",omitempty"`
 }
 
+type WFFilterTable struct {
+	Value               WFFilterValue
+	WFSerializationType string
+}
+
+type WFFilterValue struct {
+	WFActionParameterFilterPrefix    int
+	WFActionParameterFilterTemplates []WFFilterTemplate
+	WFContentPredicateBoundedDate    bool
+}
+
+type WFFilterTemplate struct {
+	Operator  int
+	Property  string
+	Removable bool
+	Values    map[string]any
+}
+
 type WFConditionValue struct {
 	WFActionParameterFilterPrefix    int
 	WFActionParameterFilterTemplates []WFConditionParam `plist:",omitempty"`

@@ -1,0 +1,19 @@
+enum rating {
+    'Low',
+    'High'
+}
+
+filter everyKind {
+    'Name': text,
+    'Age': number,
+    'Hidden': bool,
+    'Group': enum,
+    'Rating': rating,
+}
+
+action 'filter.images' filterTestImages(
+    variable images: 'WFContentItemInputParameter',
+    everyKind ?where: 'WFContentItemFilter'
+)
+
+filterTestImages(Ask, where { 'Name' == 5 })

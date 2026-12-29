@@ -1,0 +1,37 @@
+// compile-only: filter declarations only describe actions
+
+enum rating {
+    'Low',
+    'High'
+}
+
+filter everyKind {
+    'Name': text,
+    'Age': number,
+    'Is Hidden': bool,
+    'Birthday': date,
+    'Group': enum,
+    'Rating': rating,
+}
+
+action 'filter.images' filterTestImages(
+    variable images: 'WFContentItemInputParameter',
+    everyKind ?where: 'WFContentItemFilter'
+)
+
+@name = "Ada"
+
+filterTestImages(Ask, where { 'Name' == "Ada" && 'Age' > 3 })
+filterTestImages(Ask, where {'Name' contains "x"})
+filterTestImages(Ask, where {
+    'Name' == "Ada" ||
+    'Group' == "Family" ||
+    'Rating' == "High"
+})
+filterTestImages(Ask, where { 'Name' == "Hello {@name}" && 'Group' == @name })
+filterTestImages(Ask, where { 'Rating' == @name })
+filterTestImages(Ask, where { 'Age' > 2.5 && 'Name' == 'raw' })
+filterTestImages(Ask, where { 'Age' == Ask })
+filterTestImages(Ask, where { 'Is Hidden' == true })
+
+show("✅ All tests passed")
