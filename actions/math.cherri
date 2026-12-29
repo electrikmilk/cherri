@@ -40,7 +40,7 @@ enum statisticOperations {
 }
 
 // [Doc]: Statistic: Perform a statistical operation on `input`.
-action 'statistics' statistic(statisticOperations operation: 'WFStatisticsOperation', variable input: 'WFInput')
+action 'statistics' statistic(statisticOperations operation: 'WFStatisticsOperation', variable input: 'Input')
 
 enum roundingPlace {
  'Millions',

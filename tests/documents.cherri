@@ -18,6 +18,10 @@ getFileFromFolder("~/Documents", "report.pdf")
 getFileFromFolder("Shortcuts/Documents", "notes.txt", false)
 getFileFromFolder("~/Documents/Projects/Cherri", "main.go")
 
+makeArchive(@files)
+makeArchive(@files, "tar.gz", "Backup")
+makeArchive(@files, nil, "Backup")
+
 // an action that starts with app is not an app declaration
 @contents = "contents"
 appendToFile("notes.txt", @contents)
