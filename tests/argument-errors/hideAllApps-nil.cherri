@@ -1,0 +1,2 @@
+#include 'actions/device'
+hideAllApps(nil)

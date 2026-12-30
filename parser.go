@@ -596,7 +596,11 @@ func collectQtyValue(value *any) {
 		},
 	}}
 
-	*value = collectArguments()
+	var arguments = collectArguments()
+	if len(arguments) < 2 {
+		parserError("qty() requires a value and a unit")
+	}
+	*value = arguments
 
 	if char == ')' {
 		advance()
@@ -2291,17 +2295,17 @@ func collectInteger() string {
 }
 
 func collectIntegerValue(valueType *tokenType, value *any) {
-	var integerString = collectInteger()
+	var numberLine, numberColumn = lineIdx, lineCharIdx
+	var number = collectInteger()
+	var err error
 	if *valueType == Integer {
-		var integer, convErr = strconv.Atoi(integerString)
-		handle(convErr)
-
-		*value = integer
+		*value, err = strconv.Atoi(number)
 	} else {
-		var float, floatErr = strconv.ParseFloat(integerString, 64)
-		handle(floatErr)
-
-		*value = float
+		*value, err = strconv.ParseFloat(number, 64)
+	}
+	if err != nil {
+		lineIdx, lineCharIdx = numberLine, numberColumn
+		parserError(fmt.Sprintf("Invalid number %q: %v", number, err.(*strconv.NumError).Err))
 	}
 }
 
