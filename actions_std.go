@@ -156,6 +156,9 @@ var actions = map[string]*actionDefinition{
 	},
 	"emailAddress": {
 		check: func(args []actionArgument, _ *actionDefinition) {
+			if len(args) == 0 {
+				parserError("emailAddress() requires at least one value")
+			}
 			if len(args) > 1 && args[0].valueType == Variable {
 				parserError("Shortcuts only allows one variable for an email address.")
 			}
@@ -177,6 +180,9 @@ var actions = map[string]*actionDefinition{
 	},
 	"phoneNumber": {
 		check: func(args []actionArgument, _ *actionDefinition) {
+			if len(args) == 0 {
+				parserError("phoneNumber() requires at least one value")
+			}
 			if len(args) > 1 && args[0].valueType == Variable {
 				parserError("Shortcuts only allows one variable for a phone number.")
 			}
@@ -1405,7 +1411,10 @@ func replaceAppIDs(args []actionArgument, _ *actionDefinition) {
 				continue
 			}
 
-			var id = getArgValue(args[a]).(string)
+			var id, ok = getArgValue(args[a]).(string)
+			if !ok {
+				parserError("Expected an app identifier or a variable")
+			}
 			args[a].value = replaceAppID(id)
 		}
 	}

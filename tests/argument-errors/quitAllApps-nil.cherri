@@ -1,0 +1,2 @@
+#include 'actions/device'
+quitAllApps(nil)
