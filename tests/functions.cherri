@@ -122,4 +122,17 @@ if flagResult != "1" {
     mustOutput("❌ FAIL: bool function output as bool argument - got {flagResult}, expected '1'", "❌ FAIL: bool function output as bool argument - got {flagResult}, expected '1'")
 }
 
+function shout(text item): text {
+    const upper = uppercase(@item)
+    output("{upper}")
+}
+
+const names = splitText("Ada,Bo", ",")
+for item in names {
+    const shouted = shout(item)
+    if shouted != uppercase("{item}") {
+        mustOutput("Loop item was not passed to shout", "Loop item was not passed to shout")
+    }
+}
+
 show("✅ All tests passed")

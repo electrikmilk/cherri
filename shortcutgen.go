@@ -93,6 +93,8 @@ func generateActions() {
 	lastDuplicateOutputNames = make(map[string]string)
 	for _, t := range tokens {
 		switch t.typeof {
+		case LoopVariable:
+			loopVariables[t.ident] = t.value.(string)
 		case Variable, AddTo, SubFrom, MultiplyBy, DivideBy:
 			makeVariableAction(&t)
 		case Comment:
@@ -135,11 +137,6 @@ func makeCommentAction(comment string) {
 }
 
 func makeVariableAction(t *token) {
-	if variable, found := variables[t.ident]; found && variable.repeatItem {
-		loopVariables[t.ident] = t.value.(varValue).value.(string)
-		return
-	}
-
 	var setVariableParams = map[string]any{
 		"WFVariableName": t.ident,
 	}
