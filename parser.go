@@ -1639,13 +1639,10 @@ func declareLoopVariable(identifier string, valueType tokenType, depth int) {
 	}
 
 	tokens = append(tokens, token{
-		typeof:    Variable,
+		typeof:    LoopVariable,
 		ident:     identifier,
-		valueType: Variable,
-		value: varValue{
-			valueType: Variable,
-			value:     displayName,
-		},
+		valueType: valueType,
+		value:     displayName,
 	})
 	variables[identifier] = varValue{
 		variableType: "Variable",

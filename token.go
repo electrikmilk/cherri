@@ -23,6 +23,7 @@ const (
 	EndClosure     tokenType = "endif"
 	Repeat         tokenType = "repeat "
 	RepeatWithEach tokenType = "for "
+	LoopVariable   tokenType = "loop variable"
 	In             tokenType = "in"
 	Menu           tokenType = "menu"
 	Item           tokenType = "item"
