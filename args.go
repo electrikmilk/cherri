@@ -109,6 +109,10 @@ func init() {
 		Description: "Do not use the Shortcuts toolkit DB to decompile non-standard actions.",
 	})
 	args.Register(args.Argument{
+		Name:        "faithful",
+		Description: "Decompile every action as a literal rawAction() call instead of matching known Cherri actions.",
+	})
+	args.Register(args.Argument{
 		Name:         "signing-server",
 		ExpectsValue: true,
 		Description:  "Sign using RoutineHub HubSign, Shortcuty Sign or a custom signing server URL. " + ansi("Warning: Using hubsign or shortcuty uploads your Shortcut to a third party.", bold),
